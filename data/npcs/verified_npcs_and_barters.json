@@ -1,0 +1,10 @@
+[
+  { "npc_id": "NPC-LENNY", "role": "Hub Owner / Shipments", "primary_location_id": "LOC-HUB-LENNYSMOTEL", "services_summary": "Shipments context menu added Nov 17, 2026.", "alias_conflict_note": "Conflict: MetaForge summary uses 'Larry' for the 173-node tree." },
+  { "npc_id": "NPC-SUSPICIOUS-DOOR-BARTER", "role": "Barter Station", "primary_location_id": "LOC-HUB-LENNYSMOTEL", "services_summary": "Green ID Card (1x Deposit Box Keys), Blue Police ID Card (20x Evidence), Bank Drill (1x Action Camera II + 2x USB Hacking Tools + $50,000).", "alias_conflict_note": null },
+  { "npc_id": "NPC-FENCE", "role": "Stolen Valuables Buyer", "primary_location_id": "LOC-WORLD-LOOTYBAY", "services_summary": "Pays cash scaled by Notoriety; Yacht Key sells for $2,000,000.", "alias_conflict_note": null },
+  { "npc_id": "NPC-SMUGGLER", "role": "Sealed Cargo Buyer", "primary_location_id": "LOC-WORLD-LOOTYBAY", "services_summary": "Purchases unopened contraband directly.", "alias_conflict_note": "Conflict: newer guides recommend opening cargo on Cargo Open Workbench instead." },
+  { "npc_id": "NPC-MONEY-LAUNDERER", "role": "Currency Laundering", "primary_location_id": "LOC-HUB-LENNYSMOTEL", "services_summary": "Confirmed CharacterLaunderer entity; hub laundering service.", "alias_conflict_note": null },
+  { "npc_id": "NPC-TATTOO-MASTER", "role": "Prison Cosmetics", "primary_location_id": "LOC-HUB-PRISON", "services_summary": "Tattoos tied to accumulated Jail Time unlocks.", "alias_conflict_note": null },
+  { "npc_id": "NPC-DEBT-COLLECTORS-VAN", "role": "Mobile Settlement Service", "primary_location_id": "LOC-WORLD-DESERT", "services_summary": "Appears on Wikily Settlement map; exact schedule unknown.", "alias_conflict_note": null },
+  { "npc_id": "NPC-VIGILANT", "role": "NPC Subsystem", "primary_location_id": null, "services_summary": "GAME-DERIVED subsystem class Game.Battle.Entities.VigilantNPC.", "alias_conflict_note": null }
+]

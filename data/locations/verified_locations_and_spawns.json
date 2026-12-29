@@ -1,0 +1,91 @@
+{
+  "location_tiers": [
+    { "location_id": "LOC-DIST-HIGHLANDS", "tier_level": 3, "settlement_count_note": "~51 avg (510 across 10 districts); Land $2,000,000 / Settlement $6,000,000" },
+    { "location_id": "LOC-DIST-RIVERTOWN", "tier_level": 2, "settlement_count_note": "Land $800,000 / Settlement $2,000,000" },
+    { "location_id": "LOC-DIST-FALLROCK", "tier_level": 2, "settlement_count_note": "Land $800,000 / Settlement $2,000,000" },
+    { "location_id": "LOC-DIST-ELPESO", "tier_level": 2, "settlement_count_note": "Land $800,000 / Settlement $2,000,000" },
+    { "location_id": "LOC-DIST-DUSTBOWL", "tier_level": 1, "settlement_count_note": "Land $100,000 / Settlement $200,000" },
+    { "location_id": "LOC-DIST-REDSTONE", "tier_level": 1, "settlement_count_note": "Land $100,000 / Settlement $200,000" },
+    { "location_id": "LOC-DIST-FAIRFIELD", "tier_level": 1, "settlement_count_note": "Land $100,000 / Settlement $200,000" },
+    { "location_id": "LOC-DIST-RUSTVALE", "tier_level": 1, "settlement_count_note": "Land $100,000 / Settlement $200,000" },
+    { "location_id": "LOC-DIST-LONEFORD", "tier_level": 1, "settlement_count_note": "Land $100,000 / Settlement $200,000" },
+    { "location_id": "LOC-DIST-CASCADAS", "tier_level": 1, "settlement_count_note": "Land $100,000 / Settlement $200,000" }
+  ],
+  "buildings": [
+    { "building_id": "BLD-LB-BANK", "district_id": "LOC-LB-DOWNTOWN", "building_role": "Major Heist / Bank Vault", "requires_key_flag": "YES", "floor_count": null, "security_summary": "Gold Vault requires Bank Gold Vault ID Card + Drill (citywide alert)." },
+    { "building_id": "BLD-LB-GRANDHOTEL", "district_id": "LOC-LB-SUNNYBEACH", "building_role": "High-Tier Hotel", "requires_key_flag": "YES", "floor_count": null, "security_summary": "Secret warehouse/display rooms require Grand Hotel Keycard." },
+    { "building_id": "BLD-LB-SEASONSHOTEL", "district_id": "LOC-LB-SUNNYBEACH", "building_role": "Mid-Tier Hotel", "requires_key_flag": "YES", "floor_count": null, "security_summary": "Contains safes needing Safe Keys or Mini Drills." },
+    { "building_id": "BLD-LB-REEFHOTEL", "district_id": "LOC-LB-SUNNYBEACH", "building_role": "Mid-Tier Hotel", "requires_key_flag": "UNKNOWN", "floor_count": null, "security_summary": "Searchable rooms and small safes; exact key table unknown." },
+    { "building_id": "BLD-LB-POLICESTATION", "district_id": "LOC-LB-PALMSIDE", "building_role": "Law Enforcement / Armory", "requires_key_flag": "YES", "floor_count": null, "security_summary": "Armory requires Blue ID Card; inner storage requires Police Station Keycard." },
+    { "building_id": "BLD-LB-ARTGALLERY", "district_id": "LOC-LB-PALMSIDE", "building_role": "High-Value Exhibit / Vault", "requires_key_flag": "YES", "floor_count": null, "security_summary": "Vault requires Art Gallery Keycard; Glass Cutter referenced for cases." },
+    { "building_id": "BLD-LB-STRIPCLUB", "district_id": "LOC-LB-SUNNYBEACH", "building_role": "Entertainment Venue", "requires_key_flag": "YES", "floor_count": null, "security_summary": "Back VIP room requires dedicated room key." },
+    { "building_id": "BLD-LB-PHARMACY-WEST", "district_id": "LOC-LB-SUNNYBEACH", "building_role": "Pharmacy", "requires_key_flag": "UNKNOWN", "floor_count": null, "security_summary": "Safe keys & back-room grow setup reported." },
+    { "building_id": "BLD-LB-PHARMACY-EAST", "district_id": "LOC-LB-DOWNTOWN", "building_role": "Pharmacy", "requires_key_flag": "UNKNOWN", "floor_count": null, "security_summary": "Medical & safe loot spots; key requirement unknown." },
+    { "building_id": "BLD-LB-GASSTATION", "district_id": "LOC-LB-DOWNTOWN", "building_role": "Service Station", "requires_key_flag": "YES", "floor_count": null, "security_summary": "Color-coded locks: Green safe, Purple left hidden room, Gold right hidden room." },
+    { "building_id": "BLD-LB-GUNSHOP-WEST", "district_id": "LOC-LB-SUNNYBEACH", "building_role": "Firearms Shop", "requires_key_flag": "UNKNOWN", "floor_count": null, "security_summary": "Weapon displays and back room; exact key requirement unknown." },
+    { "building_id": "BLD-LB-GUNSHOP-EAST", "district_id": "LOC-LB-DOWNTOWN", "building_role": "Firearms Shop", "requires_key_flag": "YES", "floor_count": null, "security_summary": "Restricted room requires matching Downtown Gun Shop room key." },
+    { "building_id": "BLD-LB-JEWELRY-WEST", "district_id": "LOC-LB-SUNNYBEACH", "building_role": "Jewelry Store", "requires_key_flag": "UNKNOWN", "floor_count": null, "security_summary": "Display cases; early-game loot target." },
+    { "building_id": "BLD-LB-JEWELRY-EAST", "district_id": "LOC-LB-DOWNTOWN", "building_role": "Jewelry Store", "requires_key_flag": "UNKNOWN", "floor_count": null, "security_summary": "Display cases; exact security unknown." },
+    { "building_id": "BLD-LB-OCEANBREEZECAFE", "district_id": "LOC-LB-SUNNYBEACH", "building_role": "Cafe", "requires_key_flag": "NO", "floor_count": null, "security_summary": "Minimal camera security; searchable containers for safe keys." },
+    { "building_id": "BLD-LB-RUSTYBURGERSCAFE", "district_id": "LOC-LB-DOWNTOWN", "building_role": "Cafe", "requires_key_flag": "NO", "floor_count": null, "security_summary": "Minimal security; quick loot stop." },
+    { "building_id": "BLD-LB-COTTAGE3", "district_id": "LOC-LB-LORAINEHILLS", "building_role": "Residential Cottage", "requires_key_flag": "YES", "floor_count": null, "security_summary": "Locked room requires Cottage Keycard (Leaf Tag)." },
+    { "building_id": "BLD-LB-COTTAGE4", "district_id": "LOC-LB-LORAINEHILLS", "building_role": "Residential Cottage", "requires_key_flag": "UNKNOWN", "floor_count": null, "security_summary": "Alarms, cameras, and safes reported." },
+    { "building_id": "BLD-LB-COTTAGE5", "district_id": "LOC-LB-LORAINEHILLS", "building_role": "Residential Cottage", "requires_key_flag": "YES", "floor_count": null, "security_summary": "Epic room key (1 Mini Drill, USB+2)." },
+    { "building_id": "BLD-LB-NOBLESMANSION", "district_id": "LOC-LB-LORAINEHILLS", "building_role": "Mansion", "requires_key_flag": "YES", "floor_count": null, "security_summary": "Uncommon safe ($10k-$30k typical haul)." },
+    { "building_id": "BLD-LB-EQUIPSTORE-WEST", "district_id": "LOC-LB-SUNNYBEACH", "building_role": "Equipment Store", "requires_key_flag": "YES", "floor_count": null, "security_summary": "Epic room key (2 Mini Drills, USB+1)." },
+    { "building_id": "BLD-LB-EQUIPSTORE-EAST", "district_id": "LOC-LB-DOWNTOWN", "building_role": "Equipment Store", "requires_key_flag": "YES", "floor_count": null, "security_summary": "Epic room key (2 Mini Drills, USB+1)." },
+    { "building_id": "BLD-LB-ELECTRONICS-WEST", "district_id": "LOC-LB-SUNNYBEACH", "building_role": "Electronics Store", "requires_key_flag": "YES", "floor_count": null, "security_summary": "Uncommon safe ($10k-$30k typical haul)." },
+    { "building_id": "BLD-LB-CONVSTORE-SUNNYBEACH", "district_id": "LOC-LB-SUNNYBEACH", "building_role": "Convenience Store", "requires_key_flag": "YES", "floor_count": null, "security_summary": "Epic room key + Uncommon safe." },
+    { "building_id": "BLD-LB-CONVSTORE-DTNORTH", "district_id": "LOC-LB-DOWNTOWN", "building_role": "Convenience Store", "requires_key_flag": "YES", "floor_count": null, "security_summary": "Epic room key (haul unverified) + Uncommon safe." },
+    { "building_id": "BLD-LB-CONVSTORE-DTCENTRE", "district_id": "LOC-LB-DOWNTOWN", "building_role": "Convenience Store", "requires_key_flag": "YES", "floor_count": null, "security_summary": "Uncommon safe ($10k-$30k typical haul)." }
+  ],
+  "interiors": [
+    { "interior_id": "INT-BANK-VAULT", "building_id": "BLD-LB-BANK", "floor_label": "Vault Level (unknown exact floor)", "zone_name": "Gold Vault", "access_requirement": "Bank Gold Vault ID Card + Bank Drill", "confidence_tier": "COMMUNITY-VERIFIED" },
+    { "interior_id": "INT-PD-ARMORY", "building_id": "BLD-LB-POLICESTATION", "floor_label": "Interior (unknown exact floor)", "zone_name": "Police Armory", "access_requirement": "Police Armory ID Card (Blue)", "confidence_tier": "COMMUNITY-VERIFIED" },
+    { "interior_id": "INT-PD-STORAGE", "building_id": "BLD-LB-POLICESTATION", "floor_label": "Interior (unknown exact floor)", "zone_name": "Restricted Holding / Storage", "access_requirement": "Police Station Keycard", "confidence_tier": "COMMUNITY-VERIFIED" },
+    { "interior_id": "INT-GH-WAREHOUSE", "building_id": "BLD-LB-GRANDHOTEL", "floor_label": "Interior (unknown exact floor)", "zone_name": "Secret Warehouse", "access_requirement": "Grand Hotel Keycard (Gold)", "confidence_tier": "COMMUNITY-VERIFIED" },
+    { "interior_id": "INT-AG-VAULT", "building_id": "BLD-LB-ARTGALLERY", "floor_label": "Interior (unknown exact floor)", "zone_name": "Art Gallery Vault", "access_requirement": "Art Gallery Keycard (White)", "confidence_tier": "COMMUNITY-VERIFIED" },
+    { "interior_id": "INT-GAS-HIDDEN-L", "building_id": "BLD-LB-GASSTATION", "floor_label": "Ground (schematic)", "zone_name": "Left Hidden Room", "access_requirement": "Purple Gas Station Room Key", "confidence_tier": "COMMUNITY-REPORTED" },
+    { "interior_id": "INT-GAS-HIDDEN-R", "building_id": "BLD-LB-GASSTATION", "floor_label": "Ground (schematic)", "zone_name": "Right Hidden Room", "access_requirement": "Gold Gas Station Room Key", "confidence_tier": "COMMUNITY-REPORTED" }
+  ],
+  "containers": [
+    { "container_id": "CNT-CABINETS-DRAWERS", "location_id": "LOC-WORLD-LOOTYBAY", "container_type": "Cabinets / Drawers / Lockers", "requires_tool": null, "respawn_seconds": null, "confidence_tier": "COMMUNITY-VERIFIED" },
+    { "container_id": "CNT-SAFE-SMALL", "location_id": "BLD-LB-GASSTATION", "container_type": "Small Safe", "requires_tool": "Green Safe Key or Mini Drill", "respawn_seconds": null, "confidence_tier": "COMMUNITY-REPORTED" },
+    { "container_id": "CNT-FIRST-AID", "location_id": "LOC-WORLD-LOOTYBAY", "container_type": "First Aid Cabinet", "requires_tool": null, "respawn_seconds": null, "confidence_tier": "GAME-DERIVED" },
+    { "container_id": "CNT-SHELVING", "location_id": "LOC-WORLD-LOOTYBAY", "container_type": "Shelving (ShelvingDescription)", "requires_tool": null, "respawn_seconds": null, "confidence_tier": "GAME-DERIVED" }
+  ],
+  "locks": [
+    { "lock_id": "LOCK-BANK-GOLD-VAULT", "building_id": "BLD-LB-BANK", "lock_kind": "ID Card + Drill Vault", "additional_tool_required": "ITM-BANK-DRILL", "triggers_citywide_alert": 1 },
+    { "lock_id": "LOCK-POLICE-ARMORY", "building_id": "BLD-LB-POLICESTATION", "lock_kind": "ID Card Armory", "additional_tool_required": null, "triggers_citywide_alert": 0 },
+    { "lock_id": "LOCK-GRAND-HOTEL-WAREHOUSE", "building_id": "BLD-LB-GRANDHOTEL", "lock_kind": "Keycard Warehouse", "additional_tool_required": "ITM-MINI-DRILL", "triggers_citywide_alert": 0 },
+    { "lock_id": "LOCK-ART-GALLERY-VAULT", "building_id": "BLD-LB-ARTGALLERY", "lock_kind": "Keycard Vault", "additional_tool_required": "ITM-GLASS-CUTTER", "triggers_citywide_alert": 0 },
+    { "lock_id": "LOCK-COTTAGE-3-ROOM", "building_id": "BLD-LB-COTTAGE3", "lock_kind": "Keycard Room", "additional_tool_required": null, "triggers_citywide_alert": 0 },
+    { "lock_id": "LOCK-STRIPCLUB-VIP", "building_id": "BLD-LB-STRIPCLUB", "lock_kind": "Room Key VIP Door", "additional_tool_required": null, "triggers_citywide_alert": 0 }
+  ],
+  "keys": [
+    { "key_id": "KEY-BANK-GOLD-VAULT", "key_class": "ID Card", "color_or_tag": "Green w/ Gold Stripe", "acquisition_method": "Barter: 1x Deposit Box Keys at Lenny's Motel", "unlocks_lock_id": "LOCK-BANK-GOLD-VAULT", "direct_sell_value_usd": null },
+    { "key_id": "KEY-POLICE-ARMORY", "key_class": "ID Card", "color_or_tag": "Blue Police Card", "acquisition_method": "Barter: 20x Evidence at Lenny's Motel", "unlocks_lock_id": "LOCK-POLICE-ARMORY", "direct_sell_value_usd": null },
+    { "key_id": "KEY-GRAND-HOTEL", "key_class": "Keycard", "color_or_tag": "Gold", "acquisition_method": "Random container loot drop", "unlocks_lock_id": "LOCK-GRAND-HOTEL-WAREHOUSE", "direct_sell_value_usd": null },
+    { "key_id": "KEY-POLICE-STATION", "key_class": "Keycard", "color_or_tag": "Police Badge Tag", "acquisition_method": "Random container loot drop", "unlocks_lock_id": null, "direct_sell_value_usd": null },
+    { "key_id": "KEY-ART-GALLERY", "key_class": "Keycard", "color_or_tag": "White", "acquisition_method": "Random container loot drop", "unlocks_lock_id": "LOCK-ART-GALLERY-VAULT", "direct_sell_value_usd": null },
+    { "key_id": "KEY-COTTAGE-3", "key_class": "Keycard", "color_or_tag": "Green Leaf Tag", "acquisition_method": "Random container loot drop", "unlocks_lock_id": "LOCK-COTTAGE-3-ROOM", "direct_sell_value_usd": null },
+    { "key_id": "KEY-STRIPCLUB-VIP", "key_class": "Room Key", "color_or_tag": null, "acquisition_method": "Random container loot drop", "unlocks_lock_id": "LOCK-STRIPCLUB-VIP", "direct_sell_value_usd": null },
+    { "key_id": "KEY-GAS-SAFE-GREEN", "key_class": "Safe Key", "color_or_tag": "Green", "acquisition_method": "Random container loot drop", "unlocks_lock_id": null, "direct_sell_value_usd": null },
+    { "key_id": "KEY-GAS-LEFT-PURPLE", "key_class": "Room Key", "color_or_tag": "Purple", "acquisition_method": "Random container loot drop", "unlocks_lock_id": null, "direct_sell_value_usd": null },
+    { "key_id": "KEY-GAS-RIGHT-GOLD", "key_class": "Room Key", "color_or_tag": "Gold", "acquisition_method": "Random container loot drop", "unlocks_lock_id": null, "direct_sell_value_usd": null },
+    { "key_id": "KEY-YACHT", "key_class": "Valuable / No Lock", "color_or_tag": "Exotic", "acquisition_method": "Rare random drop (sells to Fence; no door lock)", "unlocks_lock_id": null, "direct_sell_value_usd": 2000000 },
+    { "key_id": "KEY-DEPOSIT-BOX-SET", "key_class": "Barter Key Set", "color_or_tag": null, "acquisition_method": "Random loot / bank boxes (used for Bank ID Card barter)", "unlocks_lock_id": null, "direct_sell_value_usd": null }
+  ],
+  "spawn_points": [
+    { "spawn_point_id": "SPN-BANK-VAULT-FIXED", "entity_id": "LOCK-BANK-GOLD-VAULT", "location_id": "BLD-LB-BANK", "spawn_classification": "FIXED_SPAWN", "drop_probability": null, "verified_world_x": null, "verified_world_y": null, "notes": "Gold Vault is a fixed architectural structure inside Looty Bay Bank.", "confidence_tier": "COMMUNITY-VERIFIED" },
+    { "spawn_point_id": "SPN-BANK-ID-BARTER", "entity_id": "KEY-BANK-GOLD-VAULT", "location_id": "LOC-HUB-LENNYSMOTEL", "spawn_classification": "BARTER_ACQUISITION", "drop_probability": null, "verified_world_x": null, "verified_world_y": null, "notes": "Deterministic barter at Suspicious Door for 1x Deposit Box Keys set.", "confidence_tier": "COMMUNITY-VERIFIED" },
+    { "spawn_point_id": "SPN-PD-ID-BARTER", "entity_id": "KEY-POLICE-ARMORY", "location_id": "LOC-HUB-LENNYSMOTEL", "spawn_classification": "BARTER_ACQUISITION", "drop_probability": null, "verified_world_x": null, "verified_world_y": null, "notes": "Deterministic barter at Suspicious Door for 20x Evidence.", "confidence_tier": "COMMUNITY-VERIFIED" },
+    { "spawn_point_id": "SPN-DRILL-BARTER", "entity_id": "ITM-BANK-DRILL", "location_id": "LOC-HUB-LENNYSMOTEL", "spawn_classification": "BARTER_ACQUISITION", "drop_probability": null, "verified_world_x": null, "verified_world_y": null, "notes": "Barter for 1x Action Camera II + 2x USB Hacking Tools + $50,000.", "confidence_tier": "COMMUNITY-VERIFIED" },
+    { "spawn_point_id": "SPN-GH-KEYCARD-RAND", "entity_id": "KEY-GRAND-HOTEL", "location_id": "LOC-WORLD-LOOTYBAY", "spawn_classification": "RANDOM_SPAWN", "drop_probability": null, "verified_world_x": null, "verified_world_y": null, "notes": "Random container drop; exact spawn weights server-authoritative / unknown.", "confidence_tier": "COMMUNITY-VERIFIED" },
+    { "spawn_point_id": "SPN-YACHT-KEY-RAND", "entity_id": "KEY-YACHT", "location_id": "LOC-WORLD-LOOTYBAY", "spawn_classification": "RANDOM_SPAWN", "drop_probability": null, "verified_world_x": null, "verified_world_y": null, "notes": "Extremely rare random drop; sells for $2,000,000 with no door lock.", "confidence_tier": "COMMUNITY-VERIFIED" },
+    { "spawn_point_id": "SPN-LMG-PD-REPORT", "entity_id": "WPN-LMG", "location_id": "BLD-LB-POLICESTATION", "spawn_classification": "UNVERIFIED_COMMUNITY_REPORT", "drop_probability": null, "verified_world_x": null, "verified_world_y": null, "notes": "Single-creator report cites Police Armory as primary LMG hunting spot.", "confidence_tier": "COMMUNITY-REPORTED" },
+    { "spawn_point_id": "SPN-GIFTBOX-EVENT", "entity_id": "CARGO-CHRISTMAS-GIFTBOX", "location_id": "LOC-WORLD-LOOTYBAY", "spawn_classification": "RANDOM_SPAWN", "drop_probability": null, "verified_world_x": null, "verified_world_y": null, "notes": "Added Dec 18, 2026 Christmas Update; seasonal drop pool weights unknown.", "confidence_tier": "COMMUNITY-VERIFIED" },
+    { "spawn_point_id": "SPN-SAFE-EMPTY-PLACEHOLDER", "entity_id": "KEY-GAS-SAFE-GREEN", "location_id": "BLD-LB-OCEANBREEZECAFE", "spawn_classification": "EMPTY_OBSERVED", "drop_probability": null, "verified_world_x": null, "verified_world_y": null, "notes": "Taxonomy placeholder illustrating that unverified safe-key checks cannot be treated as guaranteed occupied.", "confidence_tier": "UNVERIFIED" },
+    { "spawn_point_id": "SPN-LENNY-OCCUPIED", "entity_id": "NPC-LENNY", "location_id": "LOC-HUB-LENNYSMOTEL", "spawn_classification": "CONFIRMED_OCCUPIED", "drop_probability": null, "verified_world_x": null, "verified_world_y": null, "notes": "Hub NPC confirmed via Nov 17 official patch notes and community guides.", "confidence_tier": "OFFICIAL" }
+  ]
+}

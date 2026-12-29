@@ -1,0 +1,100 @@
+@import "tailwindcss";
+
+:root {
+  --hud-canvas: #0f131b;
+  --hud-panel: #191f2a;
+  --hud-panel-elevated: #202736;
+  --hud-slot: #262e3e;
+  --hud-inset: #131822;
+  --hud-border: rgba(148, 163, 184, 0.22);
+  --hud-border-strong: rgba(203, 213, 225, 0.38);
+  --hud-text-primary: #f1f5f9;
+  --hud-text-secondary: #94a3b8;
+  --rarity-common: #9a9894;
+  --rarity-uncommon: #67f835;
+  --rarity-epic: #e375ff;
+  --rarity-legendary: #ffd500;
+  --rarity-exotic: #e83030;
+  --rarity-unrated: #94a3b8;
+  --accent-usb: #38bdf8;
+  --accent-gold: #facc15;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: radial-gradient(circle at 20% 0%, #1d2638 0%, #0f131b 55%, #0b0e14 100%);
+  color: var(--hud-text-primary);
+  font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: "Space Grotesk", "IBM Plex Sans", system-ui, sans-serif;
+}
+
+code,
+pre,
+.font-mono-code {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+
+.blueprint-grid-bg {
+  background-color: #101620;
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.haul-gradient-exotic {
+  background: linear-gradient(90deg, #22d3ee 0%, #a855f7 50%, #fb7185 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.haul-gradient-legendary {
+  background: linear-gradient(90deg, #fde047 0%, #fb923c 55%, #f472b6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.haul-gradient-epic {
+  background: linear-gradient(90deg, #4ade80 0%, #22d3ee 55%, #c084fc 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.haul-gradient-uncommon {
+  background: linear-gradient(90deg, #facc15 0%, #4ade80 65%, #34d399 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

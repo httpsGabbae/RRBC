@@ -1,0 +1,18 @@
+{
+  "cargo": [
+    { "cargo_id": "CARGO-STANDARD-CONTRABAND", "cargo_kind": "Standard Contraband", "is_seasonal": 0, "processing_note": "Sell sealed to Smuggler or open on Cargo Open Workbench (payout conflict preserved).", "verified_sealed_value_usd": null, "verified_opened_value_usd": null },
+    { "cargo_id": "CARGO-VALUABLE-EVENT", "cargo_kind": "Valuable Cargo Event", "is_seasonal": 0, "processing_note": "Dec 18 update added rare ultra-valuable cargo drop chance.", "verified_sealed_value_usd": null, "verified_opened_value_usd": null },
+    { "cargo_id": "CARGO-CHRISTMAS-GIFTBOX", "cargo_kind": "Seasonal Gift Box Cargo", "is_seasonal": 1, "processing_note": "Introduced Dec 18, 2026 Christmas Update; common to high-rarity loot.", "verified_sealed_value_usd": null, "verified_opened_value_usd": null }
+  ],
+  "mechanics": [
+    { "mechanic_id": "MECH-MASK-CRIMINAL-MODE", "mechanic_domain": "Role & Keys", "current_rule_summary": "Must wear mask (F key on PC) to enter Criminal Mode and use keys/keycards.", "previous_rule_summary": null, "changed_in_version_id": "VER-2026-11-04-LAUNCH" },
+    { "mechanic_id": "MECH-NOTORIETY-SYSTEM", "mechanic_domain": "Reputation / Economy", "current_rule_summary": "Scales Fence payout & charges Action Camera II (Lv 3). Mixed-mode solo players start at Lv 5 (Dec 10).", "previous_rule_summary": "Standard starting Notoriety before Dec 10 patch.", "changed_in_version_id": "VER-2026-12-10" },
+    { "mechanic_id": "MECH-SURRENDER-VS-DEATH", "mechanic_domain": "Arrest & Penalty", "current_rule_summary": "Surrendering (Q) keeps equipped gear (drops bag); during raid block warns and risks base contents without jail-time credit (Dec 18).", "previous_rule_summary": "No raid-block base-drop warning prior to Dec 18.", "changed_in_version_id": "VER-2026-12-18-XMAS" },
+    { "mechanic_id": "MECH-RAID-BLOCK", "mechanic_domain": "Base Raiding", "current_rule_summary": "Blocks destroying valuable inventory items during active raid block (Dec 18).", "previous_rule_summary": null, "changed_in_version_id": "VER-2026-12-18-XMAS" },
+    { "mechanic_id": "MECH-POLICE-SEAT-CAPACITY", "mechanic_domain": "Vehicle Balance", "current_rule_summary": "Standard police cruiser seating reduced to 2 players (Dec 18).", "previous_rule_summary": "4-seat standard police cars prior to Dec 18, 2026.", "changed_in_version_id": "VER-2026-12-18-XMAS" },
+    { "mechanic_id": "MECH-HIDING-VOICE-MUTE", "mechanic_domain": "Stealth / Comms", "current_rule_summary": "Voice chat blocked while hiding inside containers (dumpsters/wardrobes).", "previous_rule_summary": "Voice chat allowed while hiding prior to Dec 4, 2026.", "changed_in_version_id": "VER-2026-12-04" },
+    { "mechanic_id": "MECH-SPLIT-PAYMENT", "mechanic_domain": "Economy / UX", "current_rule_summary": "Players can pay using cash, bank account, or mixed cash + bank.", "previous_rule_summary": "No mixed cash/bank selector prior to Dec 18, 2026.", "changed_in_version_id": "VER-2026-12-18-XMAS" },
+    { "mechanic_id": "MECH-ROULETTE", "mechanic_domain": "Minigame", "current_rule_summary": "GAME-DERIVED classes RouletteBetDescription & RouletteChipDescription confirmed.", "previous_rule_summary": null, "changed_in_version_id": "VER-27754565" },
+    { "mechanic_id": "MECH-RADIO-STATIONS", "mechanic_domain": "Audio", "current_rule_summary": "GAME-DERIVED class RadioStationDescription confirmed.", "previous_rule_summary": null, "changed_in_version_id": "VER-27754565" }
+  ]
+}

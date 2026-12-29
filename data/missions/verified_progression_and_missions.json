@@ -1,0 +1,10 @@
+[
+  { "mission_id": "PROG-SHIPMENTS-TREE", "mission_kind": "Unlock / Research Tree", "reported_node_or_cap_value": "173 shipments reported", "prerequisites": "Progressive unlock costs (complete list unknown)", "rewards_summary": "Weapons, gear, vehicles, and base unlocks." },
+  { "mission_id": "PROG-GRAND-HEIST", "mission_kind": "Major Activity", "reported_node_or_cap_value": null, "prerequisites": "ID cards / drills / crew", "rewards_summary": "Confirmed GrandHeistDescription; full payout table unknown." },
+  { "mission_id": "PROG-CONTRACTS", "mission_kind": "Contract Missions", "reported_node_or_cap_value": null, "prerequisites": null, "rewards_summary": "Confirmed ContractDescription; details unknown." },
+  { "mission_id": "PROG-COLLECTION-TABLE", "mission_kind": "Collection Sets", "reported_node_or_cap_value": null, "prerequisites": "Valuables & slots", "rewards_summary": "Upgradeable collection station." },
+  { "mission_id": "PROG-BATTLE-PASS", "mission_kind": "Seasonal Pass", "reported_node_or_cap_value": null, "prerequisites": "Persists across region switches (Nov 17)", "rewards_summary": "Seasonal reward tiers." },
+  { "mission_id": "PROG-JAIL-TIME-UNLOCKS", "mission_kind": "Cumulative Progression", "reported_node_or_cap_value": "40 years/server cap (Dec 4)", "prerequisites": "Federal Raid wipes / arrests", "rewards_summary": "Black Market & Tattoo Master unlocks." },
+  { "mission_id": "PROG-PRISON-TASKS", "mission_kind": "Prison Tasks", "reported_node_or_cap_value": null, "prerequisites": "Inside County Prison", "rewards_summary": "Task board activities (rewards unknown)." },
+  { "mission_id": "PROG-CODEX", "mission_kind": "Encyclopedia", "reported_node_or_cap_value": null, "prerequisites": null, "rewards_summary": "Confirmed CodexDescription (13 types in Game.Global.Codex)." }
+]

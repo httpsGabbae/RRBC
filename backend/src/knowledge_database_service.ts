@@ -1,0 +1,668 @@
+import type {
+  EntityRecord,
+  MetaforgeArmorRecord,
+  MetaforgeHeistRecord,
+  MetaforgeShipmentNode,
+  MetaforgeWeaponRecord,
+  NormalizedDatabaseSnapshot,
+  RelationalTableName,
+  RelationshipRecord,
+} from './knowledge_database_types.ts';
+
+export interface EntitySearchFilters {
+  query_text?: string;
+  category_code?: string;
+  confidence_tier?: string;
+  only_conflicts?: boolean;
+}
+
+export interface ResolvedRelationshipEdge extends RelationshipRecord {
+  source_entity_name: string;
+  target_entity_name: string;
+}
+
+export function get_database_overview_metrics(snapshot: NormalizedDatabaseSnapshot) {
+  const confidence_counts: Record<string, number> = {
+    OFFICIAL: 0,
+    'GAME-DERIVED': 0,
+    'COMMUNITY-VERIFIED': 0,
+    'COMMUNITY-REPORTED': 0,
+    UNVERIFIED: 0,
+  };
+
+  for (const entity_record of snapshot.tables.entities) {
+    confidence_counts[entity_record.confidence_tier] =
+      (confidence_counts[entity_record.confidence_tier] ?? 0) + 1;
+  }
+
+  const conflict_count = snapshot.tables.entities.filter(
+    (entity_record) => entity_record.has_conflict === 1
+  ).length;
+
+  return {
+    active_build_id: snapshot.metadata.active_build_id,
+    verification_date: snapshot.metadata.verification_date,
+    coordinate_disclaimer: snapshot.metadata.coordinate_disclaimer,
+    total_tables: Object.keys(snapshot.tables).length,
+    total_entities: snapshot.tables.entities.length,
+    total_relationships: snapshot.tables.relationships.length,
+    total_sources: snapshot.tables.sources.length,
+    total_observations: snapshot.tables.observations.length,
+    total_conflicts: conflict_count,
+    confidence_counts,
+  };
+}
+
+export function search_all_entities(
+  snapshot: NormalizedDatabaseSnapshot,
+  filters: EntitySearchFilters
+): EntityRecord[] {
+  const normalized_query = (filters.query_text ?? '').trim().toLowerCase();
+  const category_filter = (filters.category_code ?? '').trim();
+  const confidence_filter = (filters.confidence_tier ?? '').trim();
+
+  return snapshot.tables.entities.filter((entity_record) => {
+    if (category_filter && category_filter !== 'ALL' && entity_record.category_code !== category_filter) {
+      return false;
+    }
+    if (confidence_filter && confidence_filter !== 'ALL' && entity_record.confidence_tier !== confidence_filter) {
+      return false;
+    }
+    if (filters.only_conflicts && entity_record.has_conflict !== 1) {
+      return false;
+    }
+    if (!normalized_query) {
+      return true;
+    }
+    const searchable_text = [
+      entity_record.entity_id,
+      entity_record.canonical_name,
+      entity_record.aliases ?? '',
+      entity_record.category_code,
+      entity_record.type_code,
+      entity_record.verified_summary,
+      entity_record.unknown_fields ?? '',
+    ]
+      .join(' ')
+      .toLowerCase();
+    return searchable_text.includes(normalized_query);
+  });
+}
+
+export function get_entity_dossier_by_id(snapshot: NormalizedDatabaseSnapshot, entity_id: string) {
+  const entity_record = snapshot.tables.entities.find(
+    (candidate) => candidate.entity_id === entity_id
+  );
+  if (!entity_record) {
+    return null;
+  }
+
+  const name_by_id = new Map<string, string>();
+  for (const candidate of snapshot.tables.entities) {
+    name_by_id.set(candidate.entity_id, candidate.canonical_name);
+  }
+
+  const enrich_edge = (edge: RelationshipRecord): ResolvedRelationshipEdge => ({
+    ...edge,
+    source_entity_name: name_by_id.get(edge.source_entity_id) ?? edge.source_entity_id,
+    target_entity_name: name_by_id.get(edge.target_entity_id) ?? edge.target_entity_id,
+  });
+
+  const outgoing_relationships = snapshot.tables.relationships
+    .filter((edge) => edge.source_entity_id === entity_id)
+    .map(enrich_edge);
+  const incoming_relationships = snapshot.tables.relationships
+    .filter((edge) => edge.target_entity_id === entity_id)
+    .map(enrich_edge);
+
+  const observations = snapshot.tables.observations.filter(
+    (observation_record) => observation_record.entity_id === entity_id
+  );
+
+  const source_ids = new Set<string>();
+  for (const observation_record of observations) {
+    source_ids.add(observation_record.source_id);
+  }
+  for (const edge of outgoing_relationships) {
+    source_ids.add(edge.source_id);
+  }
+  for (const edge of incoming_relationships) {
+    source_ids.add(edge.source_id);
+  }
+
+  const sources = snapshot.tables.sources.filter((source_record) =>
+    source_ids.has(source_record.source_id)
+  );
+
+  const version_history = snapshot.tables.entity_versions.filter(
+    (version_record) => version_record.entity_id === entity_id
+  );
+
+  const category = snapshot.tables.entity_categories.find(
+    (category_record) => category_record.category_code === entity_record.category_code
+  ) ?? null;
+
+  const entity_type = snapshot.tables.entity_types.find(
+    (type_record) => type_record.type_code === entity_record.type_code
+  ) ?? null;
+
+  return {
+    entity: entity_record,
+    category,
+    entity_type,
+    detail_location: snapshot.tables.locations.find((row) => row.location_id === entity_id) ?? null,
+    detail_building: snapshot.tables.buildings.find((row) => row.building_id === entity_id) ?? null,
+    detail_interiors: snapshot.tables.interiors.filter((row) => row.building_id === entity_id),
+    detail_key: snapshot.tables.keys.find((row) => row.key_id === entity_id) ?? null,
+    detail_lock: snapshot.tables.locks.find((row) => row.lock_id === entity_id) ?? null,
+    detail_item: snapshot.tables.items.find((row) => row.item_id === entity_id) ?? null,
+    detail_cargo: snapshot.tables.cargo.find((row) => row.cargo_id === entity_id) ?? null,
+    detail_vehicle: snapshot.tables.vehicles.find((row) => row.vehicle_id === entity_id) ?? null,
+    detail_npc: snapshot.tables.npcs.find((row) => row.npc_id === entity_id) ?? null,
+    detail_mission: snapshot.tables.missions.find((row) => row.mission_id === entity_id) ?? null,
+    detail_mechanic: snapshot.tables.mechanics.find((row) => row.mechanic_id === entity_id) ?? null,
+    spawn_points: snapshot.tables.spawn_points.filter((row) => row.entity_id === entity_id),
+    outgoing_relationships,
+    incoming_relationships,
+    observations,
+    sources,
+    version_history,
+  };
+}
+
+export function get_map_layer_bundle(snapshot: NormalizedDatabaseSnapshot, map_id?: string) {
+  if (map_id) {
+    return snapshot.schematic_maps.filter((map_record) => map_record.map_id === map_id);
+  }
+  return snapshot.schematic_maps;
+}
+
+export function get_location_and_spawn_intelligence(
+  snapshot: NormalizedDatabaseSnapshot,
+  district_filter?: string,
+  spawn_classification_filter?: string
+) {
+  const entity_by_id = new Map(
+    snapshot.tables.entities.map((entity_record) => [entity_record.entity_id, entity_record])
+  );
+
+  const enriched_spawns = snapshot.tables.spawn_points
+    .filter((spawn_record) => {
+      if (
+        spawn_classification_filter &&
+        spawn_classification_filter !== 'ALL' &&
+        spawn_record.spawn_classification !== spawn_classification_filter
+      ) {
+        return false;
+      }
+      if (district_filter && district_filter !== 'ALL') {
+        const location_entity = entity_by_id.get(spawn_record.location_id);
+        const matches_location = spawn_record.location_id === district_filter;
+        const matches_parent = location_entity?.parent_location_id === district_filter;
+        if (!matches_location && !matches_parent) {
+          return false;
+        }
+      }
+      return true;
+    })
+    .map((spawn_record) => ({
+      ...spawn_record,
+      entity_name: entity_by_id.get(spawn_record.entity_id)?.canonical_name ?? spawn_record.entity_id,
+      location_name: entity_by_id.get(spawn_record.location_id)?.canonical_name ?? spawn_record.location_id,
+    }));
+
+  const key_lock_matrix = snapshot.tables.keys.map((key_record) => {
+    const key_entity = entity_by_id.get(key_record.key_id);
+    const lock_record = key_record.unlocks_lock_id
+      ? snapshot.tables.locks.find((candidate) => candidate.lock_id === key_record.unlocks_lock_id)
+      : null;
+    const building_entity = lock_record?.building_id
+      ? entity_by_id.get(lock_record.building_id)
+      : null;
+    return {
+      ...key_record,
+      key_name: key_entity?.canonical_name ?? key_record.key_id,
+      confidence_tier: key_entity?.confidence_tier ?? 'UNVERIFIED',
+      target_building_id: lock_record?.building_id ?? null,
+      target_building_name: building_entity?.canonical_name ?? null,
+      triggers_citywide_alert: lock_record?.triggers_citywide_alert ?? 0,
+      additional_tool_required: lock_record?.additional_tool_required ?? null,
+    };
+  });
+
+  const desert_districts = snapshot.tables.locations
+    .filter((location_record) => location_record.map_id === 'MAP-DESERT-STATE' && location_record.tier_level !== null)
+    .map((location_record) => ({
+      ...location_record,
+      district_name: entity_by_id.get(location_record.location_id)?.canonical_name ?? location_record.location_id,
+      confidence_tier: entity_by_id.get(location_record.location_id)?.confidence_tier ?? 'UNVERIFIED',
+    }))
+    .sort((left, right) => (right.tier_level ?? 0) - (left.tier_level ?? 0));
+
+  return {
+    spawn_points: enriched_spawns,
+    key_lock_matrix,
+    desert_districts,
+    buildings: snapshot.tables.buildings.map((building_record) => ({
+      ...building_record,
+      building_name: entity_by_id.get(building_record.building_id)?.canonical_name ?? building_record.building_id,
+      district_name: entity_by_id.get(building_record.district_id)?.canonical_name ?? building_record.district_id,
+      confidence_tier: entity_by_id.get(building_record.building_id)?.confidence_tier ?? 'UNVERIFIED',
+    })),
+  };
+}
+
+export function get_relational_table_rows(
+  snapshot: NormalizedDatabaseSnapshot,
+  table_name: string
+) {
+  const valid_table_names = Object.keys(snapshot.tables) as RelationalTableName[];
+  if (!valid_table_names.includes(table_name as RelationalTableName)) {
+    return null;
+  }
+  const typed_name = table_name as RelationalTableName;
+  return {
+    table_name: typed_name,
+    available_tables: valid_table_names.map((name) => ({
+      name,
+      row_count: snapshot.tables[name].length,
+    })),
+    rows: snapshot.tables[typed_name],
+  };
+}
+
+export function get_game_version_timeline(snapshot: NormalizedDatabaseSnapshot) {
+  return [...snapshot.tables.game_versions].sort((left, right) =>
+    right.release_date.localeCompare(left.release_date)
+  );
+}
+
+export function get_keys_vault_catalog(
+  snapshot: NormalizedDatabaseSnapshot,
+  filters?: {
+    query_text?: string;
+    filter_category?: string;
+    area_name?: string;
+    sort_by?: 'rarity' | 'net_haul';
+  }
+) {
+  const all_keys = snapshot.keys_vault;
+  const counts = {
+    all: all_keys.length,
+    room: all_keys.filter((key) => key.filter_category === 'room').length,
+    safe: all_keys.filter((key) => key.filter_category === 'safe').length,
+    keycard: all_keys.filter((key) => key.filter_category === 'keycard').length,
+    id_card: all_keys.filter((key) => key.filter_category === 'id_card').length,
+    bank: all_keys.filter((key) => key.filter_category === 'bank').length,
+  };
+  const areas = Array.from(new Set(all_keys.map((key) => key.area_name))).sort();
+  const normalized_query = (filters?.query_text ?? '').trim().toLowerCase();
+  const category_filter = (filters?.filter_category ?? 'all').trim();
+  const area_filter = (filters?.area_name ?? 'ALL').trim();
+
+  const filtered = all_keys.filter((key) => {
+    if (category_filter && category_filter !== 'all' && key.filter_category !== category_filter) {
+      return false;
+    }
+    if (area_filter && area_filter !== 'ALL' && key.area_name !== area_filter) {
+      return false;
+    }
+    if (!normalized_query) {
+      return true;
+    }
+    const haystack = [
+      key.key_slot_id,
+      key.metaforge_slug,
+      key.building_name,
+      key.room_label,
+      key.area_name,
+      key.type_badge,
+      key.rarity,
+      key.in_game_description,
+    ]
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(normalized_query);
+  });
+
+  if (filters?.sort_by === 'net_haul') {
+    filtered.sort((left, right) => {
+      const right_val = right.net_haul_max_usd ?? -1;
+      const left_val = left.net_haul_max_usd ?? -1;
+      return right_val - left_val;
+    });
+  }
+
+  return {
+    counts,
+    areas,
+    mini_drill_unit_cost_usd: 18000,
+    keys: filtered,
+  };
+}
+
+export type MetaforgeCatalogSortOption =
+  | 'name'
+  | 'rarity'
+  | 'sell_desc'
+  | 'buy_desc'
+  | 'per_slot_desc';
+
+export interface MetaforgeCatalogFilters {
+  query_text?: string;
+  category?: string;
+  sub_type?: string;
+  rarity?: number | 'unrated' | null;
+  tier?: number | null;
+  only_shipments?: boolean;
+  sort_by?: MetaforgeCatalogSortOption;
+  page?: number;
+  page_size?: number;
+}
+
+export function search_metaforge_item_catalog(
+  snapshot: NormalizedDatabaseSnapshot,
+  filters?: MetaforgeCatalogFilters
+) {
+  const all_items = snapshot.metaforge_catalog.items;
+  const category_counts: Record<string, number> = {};
+  const sub_types_map = new Map<string, Map<string, number>>();
+  let shipments_unlockable_count = 0;
+
+  for (const catalog_item of all_items) {
+    category_counts[catalog_item.category] = (category_counts[catalog_item.category] ?? 0) + 1;
+    if (catalog_item.shipment !== null) {
+      shipments_unlockable_count += 1;
+    }
+    if (catalog_item.type) {
+      if (!sub_types_map.has(catalog_item.category)) {
+        sub_types_map.set(catalog_item.category, new Map<string, number>());
+      }
+      const type_counts = sub_types_map.get(catalog_item.category)!;
+      type_counts.set(catalog_item.type, (type_counts.get(catalog_item.type) ?? 0) + 1);
+    }
+  }
+
+  const sub_types_by_category: Record<string, Array<{ type_name: string; count: number }>> = {};
+  for (const [category_slug, type_counts] of sub_types_map.entries()) {
+    sub_types_by_category[category_slug] = Array.from(type_counts.entries())
+      .map(([type_name, count]) => ({ type_name, count }))
+      .sort((left, right) => left.type_name.localeCompare(right.type_name));
+  }
+
+  const normalized_query = (filters?.query_text ?? '').trim().toLowerCase();
+  const category_filter = (filters?.category ?? 'ALL').trim();
+  const sub_type_filter = (filters?.sub_type ?? 'ALL').trim();
+  const rarity_filter = filters?.rarity ?? null;
+  const tier_filter = filters?.tier ?? null;
+  const only_shipments = Boolean(filters?.only_shipments);
+
+  const matching_items = all_items.filter((item) => {
+    if (category_filter && category_filter !== 'ALL' && item.category !== category_filter) {
+      return false;
+    }
+    if (sub_type_filter && sub_type_filter !== 'ALL' && item.type !== sub_type_filter) {
+      return false;
+    }
+    if (rarity_filter === 'unrated') {
+      if (item.rarity !== null) return false;
+    } else if (rarity_filter !== null && item.rarity !== rarity_filter) {
+      return false;
+    }
+    if (tier_filter !== null && item.tier !== tier_filter) {
+      return false;
+    }
+    if (only_shipments && item.shipment === null) {
+      return false;
+    }
+    if (!normalized_query) {
+      return true;
+    }
+    const haystack = [
+      item.name,
+      item.slug,
+      item.type ?? '',
+      item.category,
+      item.rarity_label,
+      item.note ?? '',
+      item.text ?? '',
+    ]
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(normalized_query);
+  });
+
+  const sort_by = filters?.sort_by ?? 'rarity';
+  matching_items.sort((left, right) => {
+    if (sort_by === 'name') {
+      return left.name.localeCompare(right.name);
+    }
+    if (sort_by === 'sell_desc') {
+      return (right.sell ?? -1) - (left.sell ?? -1) || left.name.localeCompare(right.name);
+    }
+    if (sort_by === 'buy_desc') {
+      return (right.buy ?? -1) - (left.buy ?? -1) || left.name.localeCompare(right.name);
+    }
+    if (sort_by === 'per_slot_desc') {
+      return (
+        (right.sell_per_slot_usd ?? -1) - (left.sell_per_slot_usd ?? -1) ||
+        left.name.localeCompare(right.name)
+      );
+    }
+    return (right.rarity ?? -1) - (left.rarity ?? -1) || left.name.localeCompare(right.name);
+  });
+
+  const raw_page_size = filters?.page_size ?? 40;
+  const page_size = Math.min(Math.max(1, raw_page_size), 500);
+  const total_pages = Math.max(1, Math.ceil(matching_items.length / page_size));
+  const page = Math.min(Math.max(1, filters?.page ?? 1), total_pages);
+  const start_index = (page - 1) * page_size;
+  const paged_items = matching_items.slice(start_index, start_index + page_size);
+
+  return {
+    source_website: snapshot.metaforge_catalog.source_website,
+    source_url: snapshot.metaforge_catalog.source_url,
+    attribution_required: snapshot.metaforge_catalog.attribution_required,
+    categories: snapshot.metaforge_catalog.categories,
+    category_counts,
+    sub_types_by_category,
+    shipments_unlockable_count,
+    total_catalog_count: all_items.length,
+    filtered_count: matching_items.length,
+    count: paged_items.length,
+    page,
+    total_pages,
+    page_size,
+    items: paged_items,
+  };
+}
+
+function interpolate_weapon_damage_at_distance(
+  weapon: MetaforgeWeaponRecord,
+  distance_meters: number
+): number {
+  const base_pellet_damage = weapon.damage;
+  if (distance_meters <= weapon.fullRange || !weapon.intervals || weapon.intervals.length === 0) {
+    return base_pellet_damage;
+  }
+
+  let cumulative_distance = weapon.fullRange;
+  let current_damage = base_pellet_damage;
+  for (const [span_meters, end_damage] of weapon.intervals) {
+    const next_distance = cumulative_distance + span_meters;
+    if (distance_meters <= next_distance) {
+      const progress = span_meters > 0 ? (distance_meters - cumulative_distance) / span_meters : 1;
+      return current_damage + (end_damage - current_damage) * progress;
+    }
+    cumulative_distance = next_distance;
+    current_damage = end_damage;
+  }
+  return current_damage;
+}
+
+export function calculate_weapon_knockdown_table(
+  weapon: MetaforgeWeaponRecord,
+  armor_list: MetaforgeArmorRecord[],
+  distance_meters: number
+) {
+  const pellet_count = weapon.pellets > 0 ? weapon.pellets : 1;
+  const per_pellet_damage = interpolate_weapon_damage_at_distance(weapon, distance_meters);
+  const per_hit_damage = Math.max(0.1, per_pellet_damage * pellet_count);
+  const headshot_damage = per_hit_damage * weapon.head;
+  const shots_per_second = weapon.cooldownMs > 0 ? 1000 / weapon.cooldownMs : 1;
+  const damage_per_second = per_hit_damage * shots_per_second;
+
+  const targets: Array<{ name: string; effective_hp: number }> = [
+    { name: 'No armor', effective_hp: 100 },
+    ...armor_list.map((armor_entry) => ({
+      name: armor_entry.name,
+      effective_hp: (100 + armor_entry.capacity) / Math.max(0.1, 1 - armor_entry.resist),
+    })),
+  ];
+
+  const rows = targets.map((target) => {
+    const body_shots = Math.max(1, Math.ceil(target.effective_hp / per_hit_damage));
+    const head_shots = Math.max(1, Math.ceil(target.effective_hp / headshot_damage));
+    const body_ttk_seconds = Number((((body_shots - 1) * weapon.cooldownMs) / 1000).toFixed(2));
+    const head_ttk_seconds = Number((((head_shots - 1) * weapon.cooldownMs) / 1000).toFixed(2));
+    return {
+      target_name: target.name,
+      effective_hp: Math.round(target.effective_hp),
+      body_shots,
+      body_ttk_seconds,
+      head_shots,
+      head_ttk_seconds,
+    };
+  });
+
+  return {
+    distance_meters,
+    per_hit_damage: Number(per_hit_damage.toFixed(1)),
+    headshot_damage: Number(headshot_damage.toFixed(1)),
+    damage_per_second: Math.round(damage_per_second),
+    rows,
+  };
+}
+
+function collect_shipment_prerequisite_chain(
+  target_node: MetaforgeShipmentNode,
+  node_by_id: Map<string, MetaforgeShipmentNode>
+): MetaforgeShipmentNode[] {
+  const ordered_chain: MetaforgeShipmentNode[] = [];
+  const visited_ids = new Set<string>();
+
+  const visit_node = (current_node: MetaforgeShipmentNode) => {
+    if (visited_ids.has(current_node.id)) return;
+    visited_ids.add(current_node.id);
+    for (const prereq_id of current_node.requires) {
+      const prereq_node = node_by_id.get(prereq_id);
+      if (prereq_node) {
+        visit_node(prereq_node);
+      }
+    }
+    ordered_chain.push(current_node);
+  };
+
+  visit_node(target_node);
+  return ordered_chain;
+}
+
+export function get_metaforge_item_detail(snapshot: NormalizedDatabaseSnapshot, slug: string) {
+  const item = snapshot.metaforge_catalog.items.find((candidate) => candidate.slug === slug);
+  if (!item) {
+    return null;
+  }
+
+  const reference = snapshot.metaforge_reference;
+  const weapon = reference.weapons.find((candidate) => candidate.slug === slug) ?? null;
+  const family_variants = weapon
+    ? reference.weapons
+        .filter((candidate) => candidate.family === weapon.family)
+        .sort((left, right) => left.tier - right.tier)
+    : [];
+  const same_type_weapons = weapon
+    ? reference.weapons
+        .filter((candidate) => candidate.type === weapon.type)
+        .map((candidate) => {
+          const dps =
+            candidate.cooldownMs > 0
+              ? Math.round(candidate.damage * Math.max(1, candidate.pellets) * (1000 / candidate.cooldownMs))
+              : 0;
+          const body_shots_no_armor = Math.max(
+            1,
+            Math.ceil(100 / Math.max(0.1, candidate.damage * Math.max(1, candidate.pellets)))
+          );
+          const ttk_seconds = Number((((body_shots_no_armor - 1) * candidate.cooldownMs) / 1000).toFixed(2));
+          return {
+            slug: candidate.slug,
+            name: candidate.name,
+            tier: candidate.tier,
+            rarity: candidate.rarity,
+            damage: candidate.damage,
+            dps,
+            ttk_seconds,
+          };
+        })
+        .sort((left, right) => right.dps - left.dps)
+    : [];
+
+  const node_by_id = new Map(reference.shipments.nodes.map((node) => [node.id, node]));
+  const shipment_node = reference.shipments.nodes.find((node) => node.slug === slug) ?? null;
+  const prerequisite_chain = shipment_node
+    ? collect_shipment_prerequisite_chain(shipment_node, node_by_id)
+    : [];
+  const total_unlock_cost_usd = prerequisite_chain.reduce(
+    (running_total, node) => running_total + (node.cost ?? 0),
+    0
+  );
+  const max_required_years = prerequisite_chain.reduce(
+    (max_years, node) => Math.max(max_years, node.years ?? 0),
+    0
+  );
+  const downstream_unlocks = shipment_node
+    ? shipment_node.unlocks
+        .map((unlock_id) => node_by_id.get(unlock_id))
+        .filter((node): node is MetaforgeShipmentNode => Boolean(node))
+    : [];
+
+  const related_heists: Array<{
+    slug: string;
+    name: string;
+    type: string;
+    relation: string;
+  }> = [];
+
+  for (const heist of reference.heists as MetaforgeHeistRecord[]) {
+    if (heist.gear.some((gear_entry) => gear_entry.slug === slug)) {
+      related_heists.push({ slug: heist.slug, name: heist.name, type: heist.type, relation: 'Required gear / key' });
+      continue;
+    }
+    if (heist.guaranteed?.items.some((entry) => entry.item.slug === slug)) {
+      related_heists.push({ slug: heist.slug, name: heist.name, type: heist.type, relation: 'Guaranteed loot' });
+      continue;
+    }
+    if (heist.possible.some((entry) => entry.slug === slug)) {
+      related_heists.push({ slug: heist.slug, name: heist.name, type: heist.type, relation: 'Possible loot' });
+    }
+  }
+
+  return {
+    item,
+    weapon,
+    armor_list: reference.armor,
+    family_variants,
+    same_type_weapons,
+    shipment_node,
+    prerequisite_chain,
+    total_unlock_cost_usd,
+    max_required_years,
+    downstream_unlocks,
+    related_heists,
+    linked_entity_id: item.linked_entity_id,
+    source_reference_url: `https://metaforge.app/rob-run/database/${item.slug}`,
+  };
+}
+
+export function get_metaforge_reference_bundle(snapshot: NormalizedDatabaseSnapshot) {
+  return snapshot.metaforge_reference;
+}

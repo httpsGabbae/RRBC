@@ -1,0 +1,36 @@
+{
+  "name": "looty-bay-dossier",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Unofficial, non-commercial, ToS-safe TypeScript relational knowledge base and schematic companion for ROB RUN (by Kefir). Not affiliated with Kefir, Valve, or Epic Online Services.",
+  "scripts": {
+    "sync:metaforge": "node scripts/extraction/sync_metaforge_public_items_api.ts",
+    "build:db": "node scripts/normalization/build_normalized_knowledge_database.ts",
+    "validate:db": "node scripts/validation/validate_knowledge_database_integrity.ts",
+    "report:db": "node scripts/reporting/generate_knowledge_coverage_report.ts",
+    "dev": "vite --config frontend/vite.config.ts --port 5173",
+    "build": "npm run build:db && vite build --config frontend/vite.config.ts",
+    "preview": "vite preview --config frontend/vite.config.ts --port 5173",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/validate_database_and_api_logic.test.ts"
+  },
+  "dependencies": {
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.7",
+    "@types/node": "^22.15.21",
+    "@types/react": "^19.1.5",
+    "@types/react-dom": "^19.1.5",
+    "@vitejs/plugin-react": "^4.4.1",
+    "tailwindcss": "^4.1.7",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "schema_version": "1.0.0",
+  "active_build_id": "27754565",
+  "coordinate_disclaimer": "SCHEMATIC TOPOLOGY — NOT EXTRACTED UNITY COORDINATES",
+  "is_extracted_game_coordinate": false,
+  "maps": [
+    {
+      "map_id": "MAP-DESERT-STATE",
+      "map_name": "Global Desert State (10 Districts)",
+      "map_layer_type": "realm_grid",
+      "coordinate_system": "SCHEMATIC_TOPOLOGY_V1",
+      "is_extracted_game_coordinate": false,
+      "viewbox_width": 1000,
+      "viewbox_height": 640,
+      "game_version_id": "VER-27754565",
+      "notes": "Original schematic diagram of the 10 player districts across Level I (outer), Level II (mid-ring), and Level III (Highlands center), totaling ~510 reported settlements. Relative compass placement reflects community guides, not extracted Unity coordinates.",
+      "zones": [
+        { "location_id": "LOC-DIST-DUSTBOWL", "label": "Dustbowl", "tier": 1, "polygon": "290,42 520,42 560,152 330,152", "schematic_x": 425, "schematic_y": 98, "sublabel": "Level I · Far North" },
+        { "location_id": "LOC-DIST-REDSTONE", "label": "Redstone", "tier": 1, "polygon": "532,42 785,42 820,170 572,152", "schematic_x": 675, "schematic_y": 102, "sublabel": "Level I · Northeast" },
+        { "location_id": "LOC-DIST-FAIRFIELD", "label": "Fairfield", "tier": 1, "polygon": "60,162 292,162 272,338 60,338", "schematic_x": 172, "schematic_y": 250, "sublabel": "Level I · Far West" },
+        { "location_id": "LOC-DIST-RUSTVALE", "label": "Rustvale", "tier": 1, "polygon": "60,350 282,350 326,526 112,526", "schematic_x": 195, "schematic_y": 438, "sublabel": "Level I · Southwest" },
+        { "location_id": "LOC-DIST-LONEFORD", "label": "Loneford", "tier": 1, "polygon": "742,182 938,182 938,382 722,382", "schematic_x": 832, "schematic_y": 282, "sublabel": "Level I · East Coast" },
+        { "location_id": "LOC-DIST-CASCADAS", "label": "Cascadas", "tier": 1, "polygon": "678,394 926,394 892,534 622,534", "schematic_x": 776, "schematic_y": 464, "sublabel": "Level I · Southeast" },
+        { "location_id": "LOC-DIST-RIVERTOWN", "label": "Rivertown", "tier": 2, "polygon": "306,164 612,164 590,264 316,264", "schematic_x": 458, "schematic_y": 214, "sublabel": "Level II · North" },
+        { "location_id": "LOC-DIST-FALLROCK", "label": "Fallrock", "tier": 2, "polygon": "294,276 410,276 410,456 294,456", "schematic_x": 352, "schematic_y": 366, "sublabel": "Level II · West" },
+        { "location_id": "LOC-DIST-ELPESO", "label": "El Peso", "tier": 2, "polygon": "594,276 710,276 694,456 594,456", "schematic_x": 648, "schematic_y": 366, "sublabel": "Level II · East" },
+        { "location_id": "LOC-DIST-HIGHLANDS", "label": "Highlands", "tier": 3, "polygon": "422,276 582,276 582,456 422,456", "schematic_x": 502, "schematic_y": 366, "sublabel": "Level III · Shadow Governor" }
+      ],
+      "links": [
+        { "from_id": "LOC-DIST-DUSTBOWL", "to_id": "LOC-DIST-RIVERTOWN" },
+        { "from_id": "LOC-DIST-REDSTONE", "to_id": "LOC-DIST-RIVERTOWN" },
+        { "from_id": "LOC-DIST-RIVERTOWN", "to_id": "LOC-DIST-HIGHLANDS" },
+        { "from_id": "LOC-DIST-FALLROCK", "to_id": "LOC-DIST-HIGHLANDS" },
+        { "from_id": "LOC-DIST-ELPESO", "to_id": "LOC-DIST-HIGHLANDS" },
+        { "from_id": "LOC-DIST-CASCADAS", "to_id": "LOC-WORLD-LOOTYBAY" },
+        { "from_id": "LOC-DIST-HIGHLANDS", "to_id": "LOC-HUB-LENNYSMOTEL" }
+      ],
+      "markers": [
+        { "entity_id": "LOC-WORLD-LOOTYBAY", "label": "Looty Bay (Click to zoom)", "schematic_x": 798, "schematic_y": 584, "marker_kind": "city_portal", "drill_map_id": "MAP-LOOTY-BAY" },
+        { "entity_id": "LOC-HUB-LENNYSMOTEL", "label": "Lenny's Motel", "schematic_x": 456, "schematic_y": 546, "marker_kind": "hub", "drill_map_id": "MAP-HUB-FACILITIES" },
+        { "entity_id": "LOC-HUB-SALESCENTER", "label": "Sales Center", "schematic_x": 574, "schematic_y": 566, "marker_kind": "hub", "drill_map_id": "MAP-HUB-FACILITIES" },
+        { "entity_id": "LOC-HUB-PRISON", "label": "County Prison", "schematic_x": 274, "schematic_y": 576, "marker_kind": "hub", "drill_map_id": "MAP-HUB-FACILITIES" },
+        { "entity_id": "STRUCT-LABORATORY", "label": "Laboratory Buff", "schematic_x": 388, "schematic_y": 298, "marker_kind": "infrastructure", "drill_map_id": null },
+        { "entity_id": "STRUCT-ARMS-GEAR-FACTORY", "label": "Arms / Gear Factory", "schematic_x": 626, "schematic_y": 298, "marker_kind": "infrastructure", "drill_map_id": null },
+        { "entity_id": "STRUCT-RESERVOIR", "label": "Reservoir Buff", "schematic_x": 502, "schematic_y": 192, "marker_kind": "infrastructure", "drill_map_id": null },
+        { "entity_id": "STRUCT-BUNKER-CHECKPOINT", "label": "Bunker / Checkpoint", "schematic_x": 502, "schematic_y": 484, "marker_kind": "infrastructure", "drill_map_id": null }
+      ]
+    },
+    {
+      "map_id": "MAP-LOOTY-BAY",
+      "map_name": "Looty Bay (3 Islands · 4 Districts)",
+      "map_layer_type": "city_schematic",
+      "coordinate_system": "SCHEMATIC_TOPOLOGY_V1",
+      "is_extracted_game_coordinate": false,
+      "viewbox_width": 1000,
+      "viewbox_height": 640,
+      "game_version_id": "VER-27754565",
+      "notes": "Original coastal schematic showing relative district layout and 18 verified named buildings (~10 additional reported buildings remain unverified). Elevation indicator parity reflects native MarkerHeightIndicatorView.",
+      "zones": [
+        { "location_id": "LOC-LB-SUNNYBEACH", "label": "Sunny Beach", "tier": 1, "polygon": "48,186 332,186 356,568 62,568", "schematic_x": 200, "schematic_y": 220, "sublabel": "West Island" },
+        { "location_id": "LOC-LB-PALMSIDE", "label": "Palmside / Parkside*", "tier": 2, "polygon": "376,204 624,204 636,568 386,568", "schematic_x": 504, "schematic_y": 236, "sublabel": "Middle Island (*alias conflict)" },
+        { "location_id": "LOC-LB-DOWNTOWN", "label": "Downtown", "tier": 3, "polygon": "658,186 952,186 936,568 666,568", "schematic_x": 808, "schematic_y": 220, "sublabel": "East Island" },
+        { "location_id": "LOC-LB-LORAINEHILLS", "label": "Loraine Hills", "tier": 2, "polygon": "254,48 746,48 724,158 276,158", "schematic_x": 500, "schematic_y": 82, "sublabel": "North Ridge" }
+      ],
+      "links": [
+        { "from_id": "LOC-LB-SUNNYBEACH", "to_id": "LOC-LB-PALMSIDE" },
+        { "from_id": "LOC-LB-PALMSIDE", "to_id": "LOC-LB-DOWNTOWN" },
+        { "from_id": "LOC-LB-LORAINEHILLS", "to_id": "LOC-LB-PALMSIDE" }
+      ],
+      "markers": [
+        { "entity_id": "BLD-LB-GRANDHOTEL", "label": "Grand Hotel", "schematic_x": 146, "schematic_y": 498, "marker_kind": "keyed_building", "drill_map_id": null },
+        { "entity_id": "BLD-LB-SEASONSHOTEL", "label": "Seasons Hotel", "schematic_x": 266, "schematic_y": 438, "marker_kind": "building", "drill_map_id": null },
+        { "entity_id": "BLD-LB-REEFHOTEL", "label": "Reef Hotel", "schematic_x": 134, "schematic_y": 388, "marker_kind": "building", "drill_map_id": null },
+        { "entity_id": "BLD-LB-STRIPCLUB", "label": "Strip Club", "schematic_x": 258, "schematic_y": 334, "marker_kind": "keyed_building", "drill_map_id": null },
+        { "entity_id": "BLD-LB-PHARMACY-WEST", "label": "Pharmacy (W)", "schematic_x": 124, "schematic_y": 292, "marker_kind": "building", "drill_map_id": null },
+        { "entity_id": "BLD-LB-GUNSHOP-WEST", "label": "Gun Shop (W)", "schematic_x": 274, "schematic_y": 268, "marker_kind": "building", "drill_map_id": null },
+        { "entity_id": "BLD-LB-JEWELRY-WEST", "label": "Jewelry (W)", "schematic_x": 132, "schematic_y": 544, "marker_kind": "building", "drill_map_id": null },
+        { "entity_id": "BLD-LB-OCEANBREEZECAFE", "label": "Ocean Breeze Cafe", "schematic_x": 264, "schematic_y": 524, "marker_kind": "building", "drill_map_id": null },
+        { "entity_id": "BLD-LB-POLICESTATION", "label": "Police Station", "schematic_x": 462, "schematic_y": 344, "marker_kind": "keyed_building", "drill_map_id": null },
+        { "entity_id": "BLD-LB-ARTGALLERY", "label": "Art Gallery", "schematic_x": 524, "schematic_y": 496, "marker_kind": "keyed_building", "drill_map_id": null },
+        { "entity_id": "BLD-LB-BANK", "label": "Looty Bay Bank", "schematic_x": 808, "schematic_y": 286, "marker_kind": "keyed_building", "drill_map_id": null },
+        { "entity_id": "BLD-LB-GASSTATION", "label": "Gas Station", "schematic_x": 728, "schematic_y": 392, "marker_kind": "keyed_building", "drill_map_id": null },
+        { "entity_id": "BLD-LB-PHARMACY-EAST", "label": "Pharmacy (E)", "schematic_x": 872, "schematic_y": 388, "marker_kind": "building", "drill_map_id": null },
+        { "entity_id": "BLD-LB-GUNSHOP-EAST", "label": "Gun Shop (E)", "schematic_x": 738, "schematic_y": 468, "marker_kind": "building", "drill_map_id": null },
+        { "entity_id": "BLD-LB-JEWELRY-EAST", "label": "Jewelry (E)", "schematic_x": 874, "schematic_y": 470, "marker_kind": "building", "drill_map_id": null },
+        { "entity_id": "BLD-LB-RUSTYBURGERSCAFE", "label": "Rusty Burgers Cafe", "schematic_x": 806, "schematic_y": 532, "marker_kind": "building", "drill_map_id": null },
+        { "entity_id": "BLD-LB-COTTAGE3", "label": "Cottage No. 3", "schematic_x": 346, "schematic_y": 116, "marker_kind": "keyed_building", "drill_map_id": null },
+        { "entity_id": "BLD-LB-COTTAGE4", "label": "Cottage No. 4", "schematic_x": 468, "schematic_y": 116, "marker_kind": "building", "drill_map_id": null },
+        { "entity_id": "BLD-LB-COTTAGE5", "label": "Cottage No. 5", "schematic_x": 584, "schematic_y": 116, "marker_kind": "keyed_building", "drill_map_id": null },
+        { "entity_id": "BLD-LB-NOBLESMANSION", "label": "Noble's Mansion", "schematic_x": 692, "schematic_y": 116, "marker_kind": "building", "drill_map_id": null },
+        { "entity_id": "BLD-LB-EQUIPSTORE-WEST", "label": "Equip. Store (W)", "schematic_x": 274, "schematic_y": 218, "marker_kind": "keyed_building", "drill_map_id": null },
+        { "entity_id": "BLD-LB-ELECTRONICS-WEST", "label": "Electronics (W)", "schematic_x": 124, "schematic_y": 244, "marker_kind": "building", "drill_map_id": null },
+        { "entity_id": "BLD-LB-CONVSTORE-SUNNYBEACH", "label": "Conv. Store (SB)", "schematic_x": 264, "schematic_y": 484, "marker_kind": "keyed_building", "drill_map_id": null },
+        { "entity_id": "BLD-LB-EQUIPSTORE-EAST", "label": "Equip. Store (E)", "schematic_x": 872, "schematic_y": 334, "marker_kind": "keyed_building", "drill_map_id": null },
+        { "entity_id": "BLD-LB-CONVSTORE-DTNORTH", "label": "Conv. Store (N)", "schematic_x": 732, "schematic_y": 244, "marker_kind": "keyed_building", "drill_map_id": null },
+        { "entity_id": "BLD-LB-CONVSTORE-DTCENTRE", "label": "Conv. Store (C)", "schematic_x": 732, "schematic_y": 334, "marker_kind": "building", "drill_map_id": null }
+      ]
+    },
+    {
+      "map_id": "MAP-HUB-FACILITIES",
+      "map_name": "Desert Hubs, Prison & Barter Facilities",
+      "map_layer_type": "facility_schematic",
+      "coordinate_system": "SCHEMATIC_TOPOLOGY_V1",
+      "is_extracted_game_coordinate": false,
+      "viewbox_width": 1000,
+      "viewbox_height": 640,
+      "game_version_id": "VER-27754565",
+      "notes": "Conceptual schematic grouping standalone facility scenes confirmed in Phase 2 (location-hub, location-sectorcenter, location-prison, location-settlement2).",
+      "zones": [
+        { "location_id": "LOC-HUB-LENNYSMOTEL", "label": "Lenny's Motel (location-hub)", "tier": 1, "polygon": "56,88 338,88 338,528 56,528", "schematic_x": 197, "schematic_y": 128, "sublabel": "Starter Hub & Barter" },
+        { "location_id": "LOC-HUB-SALESCENTER", "label": "Sales Center (location-sectorcenter)", "tier": 2, "polygon": "372,88 642,88 642,528 372,528", "schematic_x": 507, "schematic_y": 128, "sublabel": "District Buyer & Hangars" },
+        { "location_id": "LOC-HUB-PRISON", "label": "County Prison (location-prison)", "tier": 2, "polygon": "676,88 946,88 946,528 676,528", "schematic_x": 811, "schematic_y": 128, "sublabel": "40-Year Cap & Tasks" }
+      ],
+      "links": [
+        { "from_id": "LOC-HUB-LENNYSMOTEL", "to_id": "LOC-HUB-SALESCENTER" },
+        { "from_id": "LOC-HUB-SALESCENTER", "to_id": "LOC-HUB-PRISON" }
+      ],
+      "markers": [
+        { "entity_id": "NPC-LENNY", "label": "Lenny / Larry*", "schematic_x": 197, "schematic_y": 212, "marker_kind": "npc", "drill_map_id": null },
+        { "entity_id": "NPC-SUSPICIOUS-DOOR-BARTER", "label": "Suspicious Door", "schematic_x": 197, "schematic_y": 294, "marker_kind": "barter", "drill_map_id": null },
+        { "entity_id": "NPC-MONEY-LAUNDERER", "label": "Money Launderer", "schematic_x": 197, "schematic_y": 376, "marker_kind": "npc", "drill_map_id": null },
+        { "entity_id": "PROG-SHIPMENTS-TREE", "label": "Shipments Tree (173)", "schematic_x": 197, "schematic_y": 458, "marker_kind": "progression", "drill_map_id": null },
+        { "entity_id": "CARGO-STANDARD-CONTRABAND", "label": "Contraband Sales", "schematic_x": 507, "schematic_y": 248, "marker_kind": "cargo", "drill_map_id": null },
+        { "entity_id": "WB-CARGO-OPEN", "label": "Cargo Open Workbench", "schematic_x": 507, "schematic_y": 344, "marker_kind": "workbench", "drill_map_id": null },
+        { "entity_id": "LOC-HUB-SETTLEMENT2", "label": "Settlement2 Bundle*", "schematic_x": 507, "schematic_y": 442, "marker_kind": "bundle_only", "drill_map_id": null },
+        { "entity_id": "NPC-TATTOO-MASTER", "label": "Tattoo Master", "schematic_x": 811, "schematic_y": 248, "marker_kind": "npc", "drill_map_id": null },
+        { "entity_id": "PROG-PRISON-TASKS", "label": "Prison Task Board", "schematic_x": 811, "schematic_y": 344, "marker_kind": "progression", "drill_map_id": null },
+        { "entity_id": "PROG-JAIL-TIME-UNLOCKS", "label": "Jail Time (40-yr Cap)", "schematic_x": 811, "schematic_y": 442, "marker_kind": "progression", "drill_map_id": null }
+      ]
+    }
+  ]
+}
