@@ -13,6 +13,14 @@ export default defineConfig({
   build: {
     outDir: path.join(frontend_dir, 'dist'),
     emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom'],
+          'leaflet-vendor': ['leaflet'],
+        },
+      },
+    },
   },
   server: {
     port: 5173,

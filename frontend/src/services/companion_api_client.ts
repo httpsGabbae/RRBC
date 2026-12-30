@@ -1,157 +1,31 @@
-import bundled_snapshot_json from '../generated/normalized_knowledge_database.json';
 import {
-  get_database_overview_metrics,
-  get_entity_dossier_by_id,
-  get_game_version_timeline,
   get_keys_vault_catalog,
-  get_location_and_spawn_intelligence,
-  get_map_layer_bundle,
   get_metaforge_item_detail,
   get_metaforge_reference_bundle,
-  get_relational_table_rows,
-  search_all_entities,
   search_metaforge_item_catalog,
 } from '../../../backend/src/knowledge_database_service.ts';
 import type { MetaforgeCatalogFilters } from '../../../backend/src/knowledge_database_service.ts';
-import { validate_community_submission_payload } from '../../../backend/src/community_submission_validator.ts';
 import type {
-  CommunitySubmissionInput,
-  CommunitySubmissionValidationResult,
+  MetaforgePlayersResponse,
+  MetaforgeServerHistoryResponse,
+  MetaforgeServersResponse,
   NormalizedDatabaseSnapshot,
 } from '../../../backend/src/knowledge_database_types.ts';
+import type {
+  ServerPoolType,
+  ServerRegionCode,
+  ServerSortOption,
+} from '../../../backend/src/server_tracker_query_utils.ts';
 
-const bundled_snapshot = bundled_snapshot_json as unknown as NormalizedDatabaseSnapshot;
+let cached_fallback_snapshot: NormalizedDatabaseSnapshot | null = null;
 
-export async function fetch_overview_metrics() {
-  try {
-    const response = await fetch('/api/health');
-    if (response.ok) {
-      return await response.json();
-    }
-  } catch {
-    // Fallback to bundled read-only snapshot
+async function load_bundled_fallback_snapshot(): Promise<NormalizedDatabaseSnapshot> {
+  if (cached_fallback_snapshot) {
+    return cached_fallback_snapshot;
   }
-  return { status: 'ok', runtime: 'bundled-static-fallback', ...get_database_overview_metrics(bundled_snapshot) };
-}
-
-export async function fetch_filtered_entities(params: {
-  query_text: string;
-  category_code: string;
-  confidence_tier: string;
-  only_conflicts: boolean;
-}) {
-  const search = new URLSearchParams();
-  if (params.query_text) search.set('q', params.query_text);
-  if (params.category_code && params.category_code !== 'ALL') search.set('category', params.category_code);
-  if (params.confidence_tier && params.confidence_tier !== 'ALL') search.set('confidence', params.confidence_tier);
-  if (params.only_conflicts) search.set('conflicts', 'true');
-  try {
-    const response = await fetch(`/api/entities?${search.toString()}`);
-    if (response.ok) {
-      return (await response.json()) as {
-        count: number;
-        entities: NormalizedDatabaseSnapshot['tables']['entities'];
-      };
-    }
-  } catch {
-    // Fallback to bundled read-only snapshot
-  }
-  const entities = search_all_entities(bundled_snapshot, params);
-  return { count: entities.length, entities };
-}
-
-export async function fetch_entity_dossier(entity_id: string) {
-  try {
-    const response = await fetch(`/api/entity?id=${encodeURIComponent(entity_id)}`);
-    if (response.ok) {
-      return await response.json();
-    }
-  } catch {
-    // Fallback to bundled read-only snapshot
-  }
-  return get_entity_dossier_by_id(bundled_snapshot, entity_id);
-}
-
-export async function fetch_schematic_maps() {
-  try {
-    const response = await fetch('/api/maps');
-    if (response.ok) {
-      return (await response.json()) as {
-        coordinate_disclaimer: string;
-        is_extracted_game_coordinate: boolean;
-        maps: NormalizedDatabaseSnapshot['schematic_maps'];
-      };
-    }
-  } catch {
-    // Fallback to bundled read-only snapshot
-  }
-  return {
-    coordinate_disclaimer: bundled_snapshot.metadata.coordinate_disclaimer,
-    is_extracted_game_coordinate: false,
-    maps: get_map_layer_bundle(bundled_snapshot),
-  };
-}
-
-export async function fetch_location_intelligence(district_filter: string, spawn_filter: string) {
-  const search = new URLSearchParams();
-  if (district_filter && district_filter !== 'ALL') search.set('district', district_filter);
-  if (spawn_filter && spawn_filter !== 'ALL') search.set('spawn_classification', spawn_filter);
-  try {
-    const response = await fetch(`/api/locations?${search.toString()}`);
-    if (response.ok) {
-      return await response.json();
-    }
-  } catch {
-    // Fallback to bundled read-only snapshot
-  }
-  return get_location_and_spawn_intelligence(bundled_snapshot, district_filter, spawn_filter);
-}
-
-export async function fetch_relational_table(table_name: string) {
-  try {
-    const response = await fetch(`/api/tables?name=${encodeURIComponent(table_name)}`);
-    if (response.ok) {
-      return await response.json();
-    }
-  } catch {
-    // Fallback to bundled read-only snapshot
-  }
-  return get_relational_table_rows(bundled_snapshot, table_name);
-}
-
-export async function fetch_version_timeline() {
-  try {
-    const response = await fetch('/api/versions');
-    if (response.ok) {
-      return await response.json();
-    }
-  } catch {
-    // Fallback to bundled read-only snapshot
-  }
-  return {
-    active_build_id: bundled_snapshot.metadata.active_build_id,
-    versions: get_game_version_timeline(bundled_snapshot),
-  };
-}
-
-export async function validate_submission_via_api(
-  payload: CommunitySubmissionInput
-): Promise<CommunitySubmissionValidationResult> {
-  try {
-    const response = await fetch('/api/validate-submission', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    return (await response.json()) as CommunitySubmissionValidationResult;
-  } catch {
-    const known_categories = bundled_snapshot.tables.entity_categories.map((row) => row.category_code);
-    return validate_community_submission_payload(payload, known_categories);
-  }
-}
-
-export function get_bundled_categories() {
-  return bundled_snapshot.tables.entity_categories;
+  const snapshot_module = await import('../generated/normalized_knowledge_database.json');
+  cached_fallback_snapshot = snapshot_module.default as unknown as NormalizedDatabaseSnapshot;
+  return cached_fallback_snapshot;
 }
 
 export async function fetch_keys_vault(params: {
@@ -177,9 +51,10 @@ export async function fetch_keys_vault(params: {
       return await response.json();
     }
   } catch {
-    // Fallback to bundled read-only snapshot
+    // Fallback to lazy-loaded read-only snapshot when API is unreachable
   }
-  return get_keys_vault_catalog(bundled_snapshot, params);
+  const fallback_snapshot = await load_bundled_fallback_snapshot();
+  return get_keys_vault_catalog(fallback_snapshot, params);
 }
 
 export async function fetch_metaforge_catalog(params: MetaforgeCatalogFilters) {
@@ -215,9 +90,10 @@ export async function fetch_metaforge_catalog(params: MetaforgeCatalogFilters) {
       return (await response.json()) as ReturnType<typeof search_metaforge_item_catalog>;
     }
   } catch {
-    // Fallback to bundled read-only snapshot
+    // Fallback to lazy-loaded read-only snapshot when API is unreachable
   }
-  return search_metaforge_item_catalog(bundled_snapshot, params);
+  const fallback_snapshot = await load_bundled_fallback_snapshot();
+  return search_metaforge_item_catalog(fallback_snapshot, params);
 }
 
 export async function fetch_metaforge_item_detail(slug: string) {
@@ -227,9 +103,10 @@ export async function fetch_metaforge_item_detail(slug: string) {
       return (await response.json()) as ReturnType<typeof get_metaforge_item_detail>;
     }
   } catch {
-    // Fallback to bundled read-only snapshot
+    // Fallback to lazy-loaded read-only snapshot when API is unreachable
   }
-  return get_metaforge_item_detail(bundled_snapshot, slug);
+  const fallback_snapshot = await load_bundled_fallback_snapshot();
+  return get_metaforge_item_detail(fallback_snapshot, slug);
 }
 
 export async function fetch_metaforge_reference_bundle() {
@@ -239,7 +116,78 @@ export async function fetch_metaforge_reference_bundle() {
       return (await response.json()) as ReturnType<typeof get_metaforge_reference_bundle>;
     }
   } catch {
-    // Fallback to bundled read-only snapshot
+    // Fallback to lazy-loaded read-only snapshot when API is unreachable
   }
-  return get_metaforge_reference_bundle(bundled_snapshot);
+  const fallback_snapshot = await load_bundled_fallback_snapshot();
+  return get_metaforge_reference_bundle(fallback_snapshot);
+}
+
+export async function fetch_live_player_count(): Promise<MetaforgePlayersResponse | null> {
+  try {
+    const response = await fetch('/api/servers?mode=players');
+    if (response.ok) {
+      return (await response.json()) as MetaforgePlayersResponse;
+    }
+  } catch {
+    // Return null gracefully when offline
+  }
+  return null;
+}
+
+export async function fetch_live_servers(params: {
+  region: ServerRegionCode;
+  type: ServerPoolType;
+  sort: ServerSortOption;
+  desc: '0' | '1';
+  page: number;
+  q: string;
+}): Promise<{ data: MetaforgeServersResponse | null; error: string | null }> {
+  const search = new URLSearchParams({
+    region: params.region,
+    type: params.type,
+    sort: params.sort,
+    desc: params.desc,
+    page: String(params.page),
+  });
+  if (params.q.trim()) {
+    search.set('q', params.q.trim());
+  }
+  try {
+    const response = await fetch(`/api/servers?${search.toString()}`);
+    const payload = await response.json();
+    if (!response.ok) {
+      return {
+        data: null,
+        error: typeof payload?.error === 'string' ? payload.error : `HTTP ${response.status}`,
+      };
+    }
+    return { data: payload as MetaforgeServersResponse, error: null };
+  } catch (error) {
+    return {
+      data: null,
+      error: error instanceof Error ? error.message : 'Network error loading live servers.',
+    };
+  }
+}
+
+export async function fetch_server_history(
+  region: ServerRegionCode,
+  server_id: number,
+  server_type: ServerPoolType
+): Promise<MetaforgeServerHistoryResponse | null> {
+  const search = new URLSearchParams({
+    mode: 'history',
+    region,
+    type: server_type,
+    id: String(server_id),
+  });
+  try {
+    const response = await fetch(`/api/servers?${search.toString()}`);
+    if (response.ok) {
+      return (await response.json()) as MetaforgeServerHistoryResponse;
+    }
+  } catch {
+    // Return null gracefully when offline
+  }
+  return null;
 }

@@ -1,5 +1,11 @@
 import type {
+  EnrichedKeyVaultEntry,
   EntityRecord,
+  KeyObtainmentGuide,
+  KeyObtainmentLocation,
+  KeyRequirementItem,
+  KeyRequirementsSummary,
+  KeyVaultEntry,
   MetaforgeArmorRecord,
   MetaforgeHeistRecord,
   MetaforgeShipmentNode,
@@ -277,6 +283,505 @@ export function get_game_version_timeline(snapshot: NormalizedDatabaseSnapshot) 
   );
 }
 
+const FALLBACK_KEY_TARGET_HEIST_SLUGS: Record<string, string> = {
+  'keycard-3': 'cottage-no-3',
+  'room-key-7': 'cottage-no-5',
+  'safe-key-7': 'nobles-mansion',
+  'safe-key-14': 'cottage-no-4',
+  'deposit-box-keys-1': 'looty-bay-bank',
+  'deposit-box-keys-1-full': 'looty-bay-bank',
+};
+
+function count_heist_spots_by_type(heist: MetaforgeHeistRecord, spot_type: string): number {
+  let total_spots = 0;
+  for (const spot of heist.spots) {
+    if (spot.type === spot_type) {
+      total_spots += spot.count;
+    }
+  }
+  return total_spots;
+}
+
+function resolve_target_heist_for_key(
+  key_entry: KeyVaultEntry,
+  snapshot: NormalizedDatabaseSnapshot
+): MetaforgeHeistRecord | null {
+  const heists = snapshot.metaforge_reference.heists;
+  const fallback_slug = FALLBACK_KEY_TARGET_HEIST_SLUGS[key_entry.metaforge_slug];
+  if (fallback_slug) {
+    const matched_by_fallback = heists.find((heist) => heist.slug === fallback_slug);
+    if (matched_by_fallback) {
+      return matched_by_fallback;
+    }
+  }
+  return (
+    heists.find((heist) =>
+      heist.gear.some((gear_entry) => gear_entry.slug === key_entry.metaforge_slug)
+    ) ??
+    heists.find(
+      (heist) => heist.name.toLowerCase() === key_entry.building_name.toLowerCase()
+    ) ??
+    null
+  );
+}
+
+function build_area_lookup_for_heists(snapshot: NormalizedDatabaseSnapshot): Map<string, string> {
+  const area_by_heist_slug = new Map<string, string>();
+  for (const vault_key of snapshot.keys_vault) {
+    const target_heist = resolve_target_heist_for_key(vault_key, snapshot);
+    if (target_heist && !area_by_heist_slug.has(target_heist.slug)) {
+      area_by_heist_slug.set(target_heist.slug, vault_key.area_name);
+    }
+  }
+  return area_by_heist_slug;
+}
+
+function build_key_obtainment_guide(
+  key_entry: KeyVaultEntry,
+  matched_heist: MetaforgeHeistRecord | null,
+  snapshot: NormalizedDatabaseSnapshot
+): KeyObtainmentGuide {
+  const heists = snapshot.metaforge_reference.heists;
+  const target_heist_slug = matched_heist?.slug ?? null;
+  const area_by_heist_slug = build_area_lookup_for_heists(snapshot);
+
+  if (key_entry.metaforge_slug === 'id-card-5') {
+    const bank_heist = heists.find((heist) => heist.slug === 'looty-bay-bank');
+    return {
+      method_kind: 'barter_lennys_motel',
+      badge_label: "Guaranteed barter · Lenny's Motel",
+      summary:
+        "Not a random floor drop. Step 1: Charge Deposit Box Keys across 12 deposit boxes inside Looty Bay Bank. Step 2: Trade the full set behind Lenny's Motel Suspicious Door.",
+      is_random_drop: false,
+      target_heist_slug,
+      recommended_map_id: 'looty-bay',
+      possible_locations: [
+        {
+          map_id: 'looty-bay',
+          heist_slug: 'looty-bay-bank',
+          location_name: 'Looty Bay Bank',
+          area_name: 'Downtown',
+          reason: 'Step 1: Charge Deposit Box Keys on 12 deposit boxes',
+          safe_key_slug: null,
+          safe_count: bank_heist ? count_heist_spots_by_type(bank_heist, 'safe') : 3,
+          container_count: bank_heist ? count_heist_spots_by_type(bank_heist, 'container') : 0,
+        },
+        {
+          map_id: 'lennys-motel',
+          heist_slug: null,
+          location_name: "Lenny's Motel",
+          area_name: 'Starting Hub',
+          reason: 'Step 2: Barter 1× full Deposit Box Keys at Suspicious Door',
+          safe_key_slug: null,
+          safe_count: 0,
+          container_count: 0,
+        },
+      ],
+    };
+  }
+
+  if (key_entry.metaforge_slug === 'id-card-4') {
+    const police_heist = heists.find((heist) => heist.slug === 'police-station');
+    return {
+      method_kind: 'barter_lennys_motel',
+      badge_label: "Guaranteed barter · Lenny's Motel",
+      summary:
+        "Not a random floor drop. Collect 20× Evidence (Police Station / Looty Bay), then barter behind Lenny's Motel Suspicious Door.",
+      is_random_drop: false,
+      target_heist_slug,
+      recommended_map_id: 'looty-bay',
+      possible_locations: [
+        {
+          map_id: 'looty-bay',
+          heist_slug: 'police-station',
+          location_name: 'Police Station',
+          area_name: 'Palmside',
+          reason: 'Step 1: Farm Evidence inside Police Station & Looty Bay',
+          safe_key_slug: null,
+          safe_count: police_heist ? count_heist_spots_by_type(police_heist, 'safe') : 0,
+          container_count: police_heist ? count_heist_spots_by_type(police_heist, 'container') : 0,
+        },
+        {
+          map_id: 'lennys-motel',
+          heist_slug: null,
+          location_name: "Lenny's Motel",
+          area_name: 'Starting Hub',
+          reason: 'Step 2: Barter 20× Evidence at Suspicious Door',
+          safe_key_slug: null,
+          safe_count: 0,
+          container_count: 0,
+        },
+      ],
+    };
+  }
+
+  if (key_entry.metaforge_slug === 'drill') {
+    return {
+      method_kind: 'barter_lennys_motel',
+      badge_label: "Guaranteed barter · Lenny's Motel",
+      summary:
+        "Not a random floor drop. Barter 1× full Action Camera II + 2× full USB Hacking Tools + $50,000 behind Lenny's Motel Suspicious Door.",
+      is_random_drop: false,
+      target_heist_slug,
+      recommended_map_id: 'lennys-motel',
+      possible_locations: [
+        {
+          map_id: 'lennys-motel',
+          heist_slug: null,
+          location_name: "Lenny's Motel",
+          area_name: 'Starting Hub',
+          reason: 'Barter 1× Action Camera II + 2× USB Hacking Tool + $50,000 at Suspicious Door',
+          safe_key_slug: null,
+          safe_count: 0,
+          container_count: 0,
+        },
+      ],
+    };
+  }
+
+  if (key_entry.metaforge_slug === 'deposit-box-keys-1') {
+    const bank_heist = heists.find((heist) => heist.slug === 'looty-bay-bank');
+    return {
+      method_kind: 'trade_laptop',
+      badge_label: 'Direct buy · Trade Laptop',
+      summary:
+        'Buy via Trade Laptop Tier III ($100,000 buy · $100,000 Shipment unlock), then charge at Looty Bay Bank.',
+      is_random_drop: false,
+      target_heist_slug,
+      recommended_map_id: 'looty-bay',
+      possible_locations: [
+        {
+          map_id: 'looty-bay',
+          heist_slug: 'looty-bay-bank',
+          location_name: 'Looty Bay Bank',
+          area_name: 'Downtown',
+          reason: 'Charge across 12 deposit boxes inside the Bank',
+          safe_key_slug: null,
+          safe_count: bank_heist ? count_heist_spots_by_type(bank_heist, 'safe') : 3,
+          container_count: bank_heist ? count_heist_spots_by_type(bank_heist, 'container') : 0,
+        },
+      ],
+    };
+  }
+
+  if (key_entry.metaforge_slug === 'deposit-box-keys-1-full') {
+    const bank_heist = heists.find((heist) => heist.slug === 'looty-bay-bank');
+    return {
+      method_kind: 'charge_bank_deposit_boxes',
+      badge_label: 'Charge at Bank (60 pts)',
+      summary:
+        'Fill a Deposit Box Keys set to 60 points by cracking the 12 deposit boxes inside Looty Bay Bank.',
+      is_random_drop: false,
+      target_heist_slug,
+      recommended_map_id: 'looty-bay',
+      possible_locations: [
+        {
+          map_id: 'looty-bay',
+          heist_slug: 'looty-bay-bank',
+          location_name: 'Looty Bay Bank',
+          area_name: 'Downtown',
+          reason: 'Crack 12 deposit boxes until set reaches 60 pts',
+          safe_key_slug: null,
+          safe_count: bank_heist ? count_heist_spots_by_type(bank_heist, 'safe') : 3,
+          container_count: bank_heist ? count_heist_spots_by_type(bank_heist, 'container') : 0,
+        },
+        {
+          map_id: 'lennys-motel',
+          heist_slug: null,
+          location_name: "Lenny's Motel",
+          area_name: 'Starting Hub',
+          reason: 'Barter completed set for the Bank Gold Vault ID Card',
+          safe_key_slug: null,
+          safe_count: 0,
+          container_count: 0,
+        },
+      ],
+    };
+  }
+
+  if (key_entry.filter_category === 'room' || key_entry.filter_category === 'keycard') {
+    const green_safe_locations: KeyObtainmentLocation[] = [];
+    const seen_heist_slugs = new Set<string>();
+
+    for (const safe_key of snapshot.keys_vault) {
+      if (safe_key.filter_category !== 'safe') continue;
+      const safe_heist = resolve_target_heist_for_key(safe_key, snapshot);
+      if (!safe_heist || seen_heist_slugs.has(safe_heist.slug)) continue;
+      seen_heist_slugs.add(safe_heist.slug);
+      const safe_count = count_heist_spots_by_type(safe_heist, 'safe');
+      const container_count = count_heist_spots_by_type(safe_heist, 'container');
+      const safe_word = safe_count === 1 ? 'safe' : 'safes';
+      const container_word = container_count === 1 ? 'container' : 'containers';
+      green_safe_locations.push({
+        map_id: 'looty-bay',
+        heist_slug: safe_heist.slug,
+        location_name: safe_heist.name,
+        area_name: safe_key.area_name,
+        reason:
+          container_count > 0
+            ? `Green Safe Key (${safe_count} ${safe_word}) + ${container_count} ${container_word}`
+            : `Green Safe Key (${safe_count} ${safe_word})`,
+        safe_key_slug: safe_key.metaforge_slug,
+        safe_count,
+        container_count,
+      });
+    }
+
+    green_safe_locations.sort(
+      (left, right) =>
+        right.safe_count - left.safe_count ||
+        right.container_count - left.container_count ||
+        left.location_name.localeCompare(right.location_name)
+    );
+
+    const extra_container_locations: KeyObtainmentLocation[] = heists
+      .filter((heist) => !seen_heist_slugs.has(heist.slug))
+      .map((heist) => ({
+        map_id: 'looty-bay' as const,
+        heist_slug: heist.slug,
+        location_name: heist.name,
+        area_name: area_by_heist_slug.get(heist.slug) ?? 'Looty Bay',
+        reason: `High-container building (${count_heist_spots_by_type(heist, 'container')} containers)`,
+        safe_key_slug: null,
+        safe_count: count_heist_spots_by_type(heist, 'safe'),
+        container_count: count_heist_spots_by_type(heist, 'container'),
+      }))
+      .filter((entry) => entry.container_count >= 5)
+      .sort(
+        (left, right) =>
+          right.container_count - left.container_count ||
+          right.safe_count - left.safe_count
+      )
+      .slice(0, 3);
+
+    return {
+      method_kind: 'green_safe_and_containers',
+      badge_label: 'Random drop · Green Safes & Containers',
+      summary:
+        'No fixed spawn. Best loop: open any of the 14 small safes using Green Safe Keys across Looty Bay (small safes can roll higher-tier Room Keys & Keycards) and search lockers, cabinets & drawers in high-container buildings.',
+      is_random_drop: true,
+      target_heist_slug,
+      recommended_map_id: 'looty-bay',
+      possible_locations: [...green_safe_locations, ...extra_container_locations],
+    };
+  }
+
+  const container_locations: KeyObtainmentLocation[] = heists
+    .map((heist) => {
+      const container_count = count_heist_spots_by_type(heist, 'container');
+      const safe_count = count_heist_spots_by_type(heist, 'safe');
+      const container_word = container_count === 1 ? 'container' : 'containers';
+      return {
+        map_id: 'looty-bay' as const,
+        heist_slug: heist.slug,
+        location_name: heist.name,
+        area_name: area_by_heist_slug.get(heist.slug) ?? 'Looty Bay',
+        reason: `Search cabinets & lockers (${container_count} ${container_word})`,
+        safe_key_slug: null,
+        safe_count,
+        container_count,
+      };
+    })
+    .filter((entry) => entry.container_count >= 4)
+    .sort(
+      (left, right) =>
+        right.container_count - left.container_count ||
+        right.safe_count - left.safe_count ||
+        left.location_name.localeCompare(right.location_name)
+    )
+    .slice(0, 12);
+
+  return {
+    method_kind: 'containers_random',
+    badge_label: 'Random drop · Containers (Cabinets/Drawers)',
+    summary:
+      'No fixed spawn. Drops randomly from searchable cabinets, drawers, lockers & storage rooms across Looty Bay buildings. Opening this small safe can also drop Purple/Gold Room Keys.',
+    is_random_drop: true,
+    target_heist_slug,
+    recommended_map_id: 'looty-bay',
+    possible_locations: container_locations,
+  };
+}
+
+function build_key_requirements_summary(
+  key_entry: KeyVaultEntry,
+  snapshot: NormalizedDatabaseSnapshot
+): KeyRequirementsSummary {
+  const catalog_items = snapshot.metaforge_catalog.items;
+  const matched_heist = resolve_target_heist_for_key(key_entry, snapshot);
+
+  const matched_gear_entry =
+    matched_heist?.gear.find((gear_entry) => gear_entry.slug === key_entry.metaforge_slug) ?? null;
+
+  let mini_drills_needed = key_entry.mini_drills_required;
+  if (
+    mini_drills_needed === 0 &&
+    key_entry.filter_category === 'room' &&
+    typeof matched_gear_entry?.safes === 'number' &&
+    matched_gear_entry.safes > 0
+  ) {
+    mini_drills_needed = matched_gear_entry.safes;
+  }
+
+  const mini_drill_unit_cost = 18000;
+  const mini_drills_cost_usd = mini_drills_needed * mini_drill_unit_cost;
+  const tools_to_bring: KeyRequirementItem[] = [];
+  let requires_bank_drill = false;
+
+  if (key_entry.key_slot_id === 'KEY-BANK-GOLD-VAULT') {
+    requires_bank_drill = true;
+    tools_to_bring.push({
+      slug: 'drill',
+      name: 'Drill',
+      icon: 'drill_1',
+      quantity: 1,
+      role: 'required_tool',
+      unit_buy_usd: null,
+      total_buy_usd: null,
+      usage_note: 'Cracks the 13 Gold Vault spots (barter: 1× Action Camera + 2× USB Hacking Tool + $50,000)',
+    });
+    tools_to_bring.push({
+      slug: 'mini-drill',
+      name: 'Mini Drill',
+      icon: 'mini_drill_1',
+      quantity: 3,
+      role: 'optional_tool',
+      unit_buy_usd: mini_drill_unit_cost,
+      total_buy_usd: 3 * mini_drill_unit_cost,
+      usage_note: 'Optional for 3 side safes inside the Bank — Trade Laptop Tier II',
+    });
+  } else if (key_entry.key_slot_id === 'ITM-BANK-DRILL') {
+    requires_bank_drill = true;
+    tools_to_bring.push({
+      slug: 'id-card-5',
+      name: 'ID Card (Gold Vault)',
+      icon: 'vip_key_5',
+      quantity: 1,
+      role: 'required_tool',
+      unit_buy_usd: null,
+      total_buy_usd: null,
+      usage_note: 'Unlocks the Bank Gold Vault door before placing the Drill',
+    });
+  } else if (mini_drills_needed > 0) {
+    tools_to_bring.push({
+      slug: 'mini-drill',
+      name: 'Mini Drill',
+      icon: 'mini_drill_1',
+      quantity: mini_drills_needed,
+      role: 'required_tool',
+      unit_buy_usd: mini_drill_unit_cost,
+      total_buy_usd: mini_drills_cost_usd,
+      usage_note: 'Cracks locked safe(s) inside — Trade Laptop Tier II',
+    });
+  }
+
+  if (key_entry.usb_charges !== null) {
+    const charge_word = key_entry.usb_charges === 1 ? 'charge' : 'charges';
+    tools_to_bring.push({
+      slug: 'usb-hacking-tool-1',
+      name: 'USB Hacking Tool',
+      icon: 'usb_1_cumulative',
+      quantity: key_entry.usb_charges,
+      role: 'optional_tool',
+      unit_buy_usd: 50000,
+      total_buy_usd: null,
+      usage_note: `Alternative keyless bypass (USB+${key_entry.usb_charges} ${charge_word}) — Trade Laptop Tier II`,
+    });
+  }
+
+  if (matched_heist && key_entry.filter_category !== 'safe') {
+    for (const tool_entry of matched_heist.gear) {
+      if (
+        tool_entry.role !== 'tool' ||
+        tool_entry.slug === 'mini-drill' ||
+        tool_entry.slug === 'drill'
+      ) {
+        continue;
+      }
+      let usage_note = tool_entry.why;
+      if (tool_entry.barter && tool_entry.barter.parts.length > 0) {
+        const barter_summary = tool_entry.barter.parts
+          .map((part) => `${part.qty}× ${part.name}`)
+          .join(' + ');
+        const cash_part =
+          tool_entry.barter.cash > 0 ? ` + $${tool_entry.barter.cash.toLocaleString()}` : '';
+        usage_note = `${tool_entry.why} (barter: ${barter_summary}${cash_part})`;
+      }
+      tools_to_bring.push({
+        slug: tool_entry.slug,
+        name: tool_entry.name,
+        icon: tool_entry.icon,
+        quantity: 1,
+        role: 'building_tool',
+        unit_buy_usd: tool_entry.buy ?? null,
+        total_buy_usd: tool_entry.buy ?? null,
+        usage_note,
+      });
+    }
+  }
+
+  const barter_items: KeyRequirementItem[] = [];
+  let barter_cash_usd = 0;
+  const obtainment = build_key_obtainment_guide(key_entry, matched_heist, snapshot);
+  let how_to_obtain = obtainment.summary;
+
+  if (matched_gear_entry?.barter && matched_gear_entry.barter.parts.length > 0) {
+    barter_cash_usd = matched_gear_entry.barter.cash ?? 0;
+    how_to_obtain = "Guaranteed barter behind Lenny's Motel Suspicious Door";
+    for (const part of matched_gear_entry.barter.parts) {
+      const part_catalog_item = catalog_items.find((item) => item.slug === part.slug);
+      const part_unit_buy = part_catalog_item?.buy ?? null;
+      barter_items.push({
+        slug: part.slug,
+        name: part.name,
+        icon: part.icon,
+        quantity: part.qty,
+        role: 'barter_ingredient',
+        unit_buy_usd: part_unit_buy,
+        total_buy_usd: part_unit_buy !== null ? part_unit_buy * part.qty : null,
+        usage_note: `Barter ingredient (${part.qty}× required)`,
+      });
+    }
+  } else if (key_entry.key_slot_id === 'KEY-DEPOSIT-BOX-FILLING') {
+    how_to_obtain = 'Trade Laptop Tier III ($100,000 buy · $100,000 Shipment unlock)';
+  } else if (key_entry.key_slot_id === 'KEY-DEPOSIT-BOX-SET') {
+    how_to_obtain = 'Fill a Deposit Box Keys set (60 pts hacking Bank deposit boxes)';
+  }
+
+  let how_to_use = `Use at ${key_entry.room_label} in ${key_entry.building_name}.`;
+  if (key_entry.key_slot_id === 'KEY-BANK-GOLD-VAULT') {
+    how_to_use = 'Unlock the Bank Gold Vault door, then place a Drill on the vault spots. Triggers a citywide alert.';
+  } else if (key_entry.key_slot_id === 'KEY-POLICE-ARMORY') {
+    how_to_use = 'Unlock the Police Station Armory door directly — no drill required for the room.';
+  } else if (key_entry.key_slot_id === 'ITM-BANK-DRILL') {
+    how_to_use = 'Bring after unlocking the Gold Vault with the ID Card; place on vault spots (loud, citywide alert).';
+  } else if (key_entry.key_slot_id === 'KEY-DEPOSIT-BOX-FILLING') {
+    how_to_use = 'Bring into Looty Bay Bank and hack deposit boxes until charged to 60 points to turn into a full set.';
+  } else if (key_entry.key_slot_id === 'KEY-DEPOSIT-BOX-SET') {
+    how_to_use = "Trade behind Lenny's Motel bar for the Bank Gold Vault ID Card.";
+  } else if (key_entry.filter_category === 'safe') {
+    how_to_use = `Open the locked safe in ${key_entry.building_name} directly — no Mini Drill needed.`;
+  } else if (mini_drills_needed > 0) {
+    const drill_word = mini_drills_needed === 1 ? 'Mini Drill' : 'Mini Drills';
+    how_to_use = `Unlock ${key_entry.room_label} with the key, then crack the safe(s) inside using ${mini_drills_needed} ${drill_word}.`;
+  }
+
+  return {
+    how_to_obtain,
+    how_to_use,
+    mini_drills_needed,
+    mini_drills_cost_usd,
+    usb_charges_needed: key_entry.usb_charges,
+    requires_bank_drill,
+    security_cameras: matched_heist?.security.cameras ?? 0,
+    security_alarms: matched_heist?.security.alarms ?? 0,
+    barter_cash_usd,
+    barter_items,
+    tools_to_bring,
+    obtainment,
+  };
+}
+
 export function get_keys_vault_catalog(
   snapshot: NormalizedDatabaseSnapshot,
   filters?: {
@@ -333,11 +838,16 @@ export function get_keys_vault_catalog(
     });
   }
 
+  const enriched_keys: EnrichedKeyVaultEntry[] = filtered.map((key_entry) => ({
+    ...key_entry,
+    requirements: build_key_requirements_summary(key_entry, snapshot),
+  }));
+
   return {
     counts,
     areas,
     mini_drill_unit_cost_usd: 18000,
-    keys: filtered,
+    keys: enriched_keys,
   };
 }
 
@@ -646,6 +1156,11 @@ export function get_metaforge_item_detail(snapshot: NormalizedDatabaseSnapshot, 
     }
   }
 
+  const matching_vault_key = snapshot.keys_vault.find((entry) => entry.metaforge_slug === slug) ?? null;
+  const key_obtainment = matching_vault_key
+    ? build_key_requirements_summary(matching_vault_key, snapshot).obtainment
+    : null;
+
   return {
     item,
     weapon,
@@ -658,6 +1173,7 @@ export function get_metaforge_item_detail(snapshot: NormalizedDatabaseSnapshot, 
     max_required_years,
     downstream_unlocks,
     related_heists,
+    key_obtainment,
     linked_entity_id: item.linked_entity_id,
     source_reference_url: `https://metaforge.app/rob-run/database/${item.slug}`,
   };

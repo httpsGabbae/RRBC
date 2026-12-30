@@ -1,0 +1,19 @@
+# Dependencies & build output
+node_modules/
+frontend/dist/
+.vercel/
+
+# Environment secrets (keep .env.example)
+.env
+.env.*
+!.env.example
+
+# Local SQLite prototype (Vercel serverless uses normalized_knowledge_database.json)
+database/exports/*.sqlite
+database/exports/*.sqlite-*
+
+# Logs & OS artifacts
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

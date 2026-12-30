@@ -1,75 +1,87 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import {
   Package,
   KeyRound,
   GitBranch,
-  Compass,
+  Map as MapIcon,
+  Server,
   Search,
-  MapPin,
-  Database,
-  ShieldCheck,
-  History,
   Menu,
   X,
 } from 'lucide-react';
-import { fetch_overview_metrics } from './services/companion_api_client.ts';
+import { fetch_live_player_count } from './services/companion_api_client.ts';
 import { MetaforgeItemDatabaseView } from './components/metaforge_item_database_view.tsx';
-import { KeysVaultLootExplorer } from './components/keys_vault_loot_explorer.tsx';
-import { ShipmentsAndHeistsReferenceView } from './components/shipments_and_heists_reference_view.tsx';
-import { InteractiveWorldExplorerMap } from './components/interactive_world_explorer_map.tsx';
-import { UniversalEntitySearchPanel } from './components/universal_entity_search_panel.tsx';
-import { EntityDetailsAndProvenanceDrawer } from './components/entity_details_and_provenance_drawer.tsx';
-import { LocationAndSpawnIntelligenceView } from './components/location_and_spawn_intelligence_view.tsx';
-import { RelationalDatabaseExplorerTable } from './components/relational_database_explorer_table.tsx';
-import { CommunitySubmissionValidatorForm } from './components/community_submission_validator_form.tsx';
-import { GameVersionHistoryTimeline } from './components/game_version_history_timeline.tsx';
 
-type ActiveModuleKey =
-  | 'items_db'
-  | 'keys'
-  | 'shipments_heists'
-  | 'explorer'
-  | 'search'
-  | 'spawns'
-  | 'database'
-  | 'submit'
-  | 'versions';
+const KeysVaultLootExplorer = lazy(() =>
+  import('./components/keys_vault_loot_explorer.tsx').then((loaded_module) => ({
+    default: loaded_module.KeysVaultLootExplorer,
+  }))
+);
 
-interface OverviewMetrics {
-  active_build_id: string;
-  total_entities: number;
-  total_relationships: number;
-  total_tables: number;
-  total_conflicts: number;
-  runtime: string;
+const ShipmentsAndHeistsReferenceView = lazy(() =>
+  import('./components/shipments_and_heists_reference_view.tsx').then((loaded_module) => ({
+    default: loaded_module.ShipmentsAndHeistsReferenceView,
+  }))
+);
+
+const InteractiveWorldExplorerMap = lazy(() =>
+  import('./components/interactive_world_explorer_map.tsx').then((loaded_module) => ({
+    default: loaded_module.InteractiveWorldExplorerMap,
+  }))
+);
+
+const LiveServerTrackerView = lazy(() =>
+  import('./components/live_server_tracker_view.tsx').then((loaded_module) => ({
+    default: loaded_module.LiveServerTrackerView,
+  }))
+);
+
+type ActiveModuleKey = 'items_db' | 'keys' | 'shipments_heists' | 'maps' | 'servers';
+
+export interface MapNavigationFocusRequest {
+  map_id: 'looty-bay' | 'settlements' | 'sales-center' | 'lennys-motel' | 'prison';
+  heist_slug?: string | null;
+  key_slot_id?: string | null;
+  mode: 'target_building' | 'key_obtainment';
+  request_nonce: number;
 }
 
 const NAV_ITEMS: Array<{
   key: ActiveModuleKey;
   label: string;
+  badge?: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { key: 'items_db', label: 'Item database (495)', icon: Package },
-  { key: 'keys', label: 'Keys vault (36)', icon: KeyRound },
-  { key: 'shipments_heists', label: 'Shipments & heists', icon: GitBranch },
-  { key: 'explorer', label: 'World & realm', icon: Compass },
-  { key: 'search', label: 'Entities & conflicts', icon: Search },
-  { key: 'spawns', label: 'Spawns & barters', icon: MapPin },
-  { key: 'database', label: 'Database tables', icon: Database },
-  { key: 'submit', label: 'Contribute (no PII)', icon: ShieldCheck },
-  { key: 'versions', label: 'Version history', icon: History },
+  { key: 'items_db', label: 'Database', badge: '495', icon: Package },
+  { key: 'keys', label: 'Keys', badge: '36', icon: KeyRound },
+  { key: 'shipments_heists', label: 'Shipments & Heists', icon: GitBranch },
+  { key: 'maps', label: 'Maps', badge: '5', icon: MapIcon },
+  { key: 'servers', label: 'Servers', icon: Server },
 ];
+
+function ModuleLoadingPanel(): React.ReactElement {
+  return (
+    <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] px-5 py-10 text-center text-xs text-[var(--text-muted)]">
+      Loading module...
+    </div>
+  );
+}
 
 export function AppShell(): React.ReactElement {
   const [active_module, set_active_module] = useState<ActiveModuleKey>('items_db');
-  const [selected_entity_id, set_selected_entity_id] = useState<string | null>(null);
-  const [highlighted_map_entity_id, set_highlighted_map_entity_id] = useState<string | null>(null);
   const [global_query, set_global_query] = useState<string>('');
   const [mobile_nav_open, set_mobile_nav_open] = useState<boolean>(false);
-  const [metrics, set_metrics] = useState<OverviewMetrics | null>(null);
+  const [live_players_online, set_live_players_online] = useState<number | null>(null);
+  const [map_focus_request, set_map_focus_request] = useState<MapNavigationFocusRequest | null>(
+    null
+  );
 
   useEffect(() => {
-    void fetch_overview_metrics().then((payload) => set_metrics(payload as OverviewMetrics));
+    void fetch_live_player_count().then((payload) => {
+      if (payload && typeof payload.players === 'number') {
+        set_live_players_online(payload.players);
+      }
+    });
   }, []);
 
   const handle_quick_search_submit = (event: React.FormEvent) => {
@@ -77,65 +89,69 @@ export function AppShell(): React.ReactElement {
     set_active_module('items_db');
   };
 
-  const handle_locate_on_map = (building_entity_id: string) => {
-    set_highlighted_map_entity_id(building_entity_id);
-    set_active_module('explorer');
+  const handle_open_map_focus = (
+    focus_request: Omit<MapNavigationFocusRequest, 'request_nonce'>
+  ) => {
+    set_map_focus_request({
+      ...focus_request,
+      request_nonce: Date.now() + Math.random(),
+    });
+    set_active_module('maps');
   };
 
   return (
-    <div className="flex min-h-screen flex-col text-[var(--hud-text-primary)]">
-      <header className="sticky top-0 z-30 border-b border-[var(--hud-border)] bg-[#141923]/92 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1460px] flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-3">
+    <div className="flex min-h-screen flex-col bg-[var(--surface-canvas)] text-[var(--text-primary)]">
+      <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[#09090b]/85 backdrop-blur-md">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-2.5">
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => set_mobile_nav_open((prev) => !prev)}
               aria-label="Toggle navigation"
-              className="cursor-pointer rounded border border-[var(--hud-border)] p-1.5 text-slate-200 md:hidden"
+              className="emil-press cursor-pointer rounded-md border border-[var(--border-subtle)] p-1.5 text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-white md:hidden"
             >
               {mobile_nav_open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
-            <div>
-              <h1 className="text-lg font-bold tracking-tight text-white">Looty Bay Dossier</h1>
-              <p className="text-[11px] text-[var(--hud-text-secondary)]">
-                Unofficial ROB RUN tactical database · Build {metrics?.active_build_id ?? '27754565'}
-              </p>
-            </div>
+            <h1 className="text-base font-semibold tracking-tight text-white">ROB RUN</h1>
           </div>
 
-          <form onSubmit={handle_quick_search_submit} className="relative w-full max-w-sm">
-            <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-[var(--hud-text-secondary)]" />
+          <form onSubmit={handle_quick_search_submit} className="relative w-full max-w-md">
+            <Search className="pointer-events-none absolute top-2 left-3 h-4 w-4 text-[var(--text-muted)]" />
             <input
               type="search"
               value={global_query}
               onChange={(event) => {
                 set_global_query(event.target.value);
-                if (active_module !== 'items_db' && active_module !== 'search' && event.target.value.length > 1) {
+                if (active_module !== 'items_db' && event.target.value.length > 1) {
                   set_active_module('items_db');
                 }
               }}
-              placeholder="Search 495 items, keys, weapons, districts..."
-              className="w-full rounded-lg border border-[var(--hud-border)] bg-[var(--hud-inset)] py-1.5 pr-3 pl-9 text-sm text-white placeholder:text-slate-500"
+              placeholder="Search items, weapons, keys..."
+              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] py-1.5 pr-3 pl-9 text-sm text-white placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)]"
             />
           </form>
 
-          <div className="hidden items-center gap-2 text-xs lg:flex">
-            <span className="rounded border border-amber-400/40 bg-amber-500/15 px-2.5 py-1 font-mono-code font-medium text-amber-200">
-              495 Items
-            </span>
-            <span className="rounded border border-[var(--hud-border)] bg-[var(--hud-inset)] px-2.5 py-1 font-mono-code text-slate-300">
-              {metrics?.total_entities ?? 665} entities · {metrics?.total_tables ?? 22} tables
-            </span>
+          <div className="flex items-center gap-2 text-xs">
+            {live_players_online !== null && (
+              <button
+                type="button"
+                onClick={() => set_active_module('servers')}
+                className="emil-press inline-flex cursor-pointer items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-medium text-emerald-300 tabular-nums hover:border-emerald-400/50 hover:bg-emerald-500/15"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                {live_players_online.toLocaleString()} online
+              </button>
+            )}
           </div>
         </div>
       </header>
 
-      <div className="mx-auto flex w-full max-w-[1460px] flex-1 gap-5 px-4 py-5">
+      <div className="mx-auto flex w-full max-w-[1440px] flex-1 gap-6 px-4 py-5">
         <nav
-          aria-label="Companion modules"
+          aria-label="Game modules"
           className={`${
             mobile_nav_open ? 'block' : 'hidden'
-          } w-full shrink-0 space-y-1 md:block md:w-56`}
+          } w-full shrink-0 space-y-0.5 md:block md:w-52`}
         >
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
@@ -148,49 +164,26 @@ export function AppShell(): React.ReactElement {
                   set_active_module(item.key);
                   set_mobile_nav_open(false);
                 }}
-                className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-sm font-medium transition-colors ${
+                className={`emil-press flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium ${
                   is_active
-                    ? 'border-amber-400/50 bg-amber-500/15 text-amber-200'
-                    : 'border-transparent text-[var(--hud-text-secondary)] hover:border-[var(--hud-border)] hover:bg-white/5 hover:text-white'
+                    ? 'bg-white/[0.08] text-white'
+                    : 'text-[var(--text-secondary)] hover:bg-white/[0.04] hover:text-white'
                 }`}
               >
-                <Icon className="h-4 w-4 shrink-0" />
-                {item.label}
+                <span className="flex items-center gap-2.5 truncate">
+                  <Icon
+                    className={`h-4 w-4 shrink-0 ${is_active ? 'text-white' : 'text-[var(--text-muted)]'}`}
+                  />
+                  <span className="truncate">{item.label}</span>
+                </span>
+                {item.badge && (
+                  <span className="font-mono-code text-[11px] text-[var(--text-muted)] tabular-nums">
+                    {item.badge}
+                  </span>
+                )}
               </button>
             );
           })}
-
-          {metrics && (
-            <div className="mt-4 rounded-xl border border-[var(--hud-border)] bg-[var(--hud-panel)] p-3.5 text-xs">
-              <div className="font-semibold text-white">Snapshot status</div>
-              <dl className="mt-2 space-y-1.5 text-[var(--hud-text-secondary)]">
-                <div className="flex justify-between">
-                  <dt>Catalog items</dt>
-                  <dd className="font-mono-code text-amber-300">495</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt>Vault keys</dt>
-                  <dd className="font-mono-code text-amber-300">36</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt>Entities</dt>
-                  <dd className="font-mono-code text-white">{metrics.total_entities}</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt>Graph edges</dt>
-                  <dd className="font-mono-code text-white">{metrics.total_relationships}</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt>Open conflicts</dt>
-                  <dd className="font-mono-code text-rose-400">{metrics.total_conflicts}</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt>SQL tables</dt>
-                  <dd className="font-mono-code text-white">{metrics.total_tables}</dd>
-                </div>
-              </dl>
-            </div>
-          )}
         </nav>
 
         <main className="min-w-0 flex-1">
@@ -198,71 +191,33 @@ export function AppShell(): React.ReactElement {
             <MetaforgeItemDatabaseView
               global_query={global_query}
               on_global_query_change={set_global_query}
-              on_inspect_dossier={set_selected_entity_id}
             />
           )}
-          {active_module === 'keys' && (
-            <KeysVaultLootExplorer
-              on_locate_on_map={handle_locate_on_map}
-              on_inspect_dossier={set_selected_entity_id}
-            />
-          )}
-          {active_module === 'shipments_heists' && (
-            <ShipmentsAndHeistsReferenceView on_inspect_dossier={set_selected_entity_id} />
-          )}
-          {active_module === 'explorer' && (
-            <InteractiveWorldExplorerMap
-              highlighted_entity_id={highlighted_map_entity_id}
-              on_clear_highlight={() => set_highlighted_map_entity_id(null)}
-              on_select_entity={set_selected_entity_id}
-            />
-          )}
-          {active_module === 'search' && (
-            <UniversalEntitySearchPanel
-              global_query={global_query}
-              on_global_query_change={set_global_query}
-              on_select_entity={set_selected_entity_id}
-            />
-          )}
-          {active_module === 'spawns' && (
-            <LocationAndSpawnIntelligenceView on_select_entity={set_selected_entity_id} />
-          )}
-          {active_module === 'database' && (
-            <RelationalDatabaseExplorerTable on_select_entity={set_selected_entity_id} />
-          )}
-          {active_module === 'submit' && <CommunitySubmissionValidatorForm />}
-          {active_module === 'versions' && <GameVersionHistoryTimeline />}
+          <Suspense fallback={<ModuleLoadingPanel />}>
+            {active_module === 'keys' && (
+              <KeysVaultLootExplorer on_open_map_focus={handle_open_map_focus} />
+            )}
+            {active_module === 'shipments_heists' && <ShipmentsAndHeistsReferenceView />}
+            {active_module === 'maps' && (
+              <InteractiveWorldExplorerMap map_focus_request={map_focus_request} />
+            )}
+            {active_module === 'servers' && <LiveServerTrackerView />}
+          </Suspense>
         </main>
       </div>
 
-      <footer className="border-t border-[var(--hud-border)] bg-[#11161f]/90 px-4 py-3 text-center text-xs text-[var(--hud-text-secondary)]">
-        Unofficial non-commercial research tool — not affiliated with Kefir, Valve, or Epic Online Services.
-        Reference data copied from{' '}
-        <a
-          href="https://metaforge.app/rob-run/database/all/page/1"
-          target="_blank"
-          rel="noreferrer"
-          className="font-medium text-sky-400 hover:underline"
-        >
-          MetaForge ROB RUN Database
-        </a>{' '}
-        (
+      <footer className="border-t border-[var(--border-subtle)] px-4 py-3 text-center text-xs text-[var(--text-muted)]">
+        © 2026 ROB RUN Companion · Unofficial fan tool, not affiliated with Kefir · Game data ©{' '}
         <a
           href="https://metaforge.app"
           target="_blank"
           rel="noreferrer"
-          className="font-medium text-sky-400 hover:underline"
+          className="text-[var(--text-secondary)] underline decoration-white/20 underline-offset-2 hover:text-white"
         >
-          metaforge.app
+          MetaForge
         </a>
-        ) public API, cached locally.
+        .
       </footer>
-
-      <EntityDetailsAndProvenanceDrawer
-        entity_id={selected_entity_id}
-        on_close={() => set_selected_entity_id(null)}
-        on_select_entity={set_selected_entity_id}
-      />
     </div>
   );
 }

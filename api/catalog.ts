@@ -2,9 +2,9 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
   get_metaforge_item_detail,
   search_metaforge_item_catalog,
-} from '../backend/src/knowledge_database_service.ts';
-import type { MetaforgeCatalogSortOption } from '../backend/src/knowledge_database_service.ts';
-import { load_normalized_database_snapshot } from '../backend/src/load_snapshot_for_serverless.ts';
+} from '../backend/src/knowledge_database_service';
+import type { MetaforgeCatalogSortOption } from '../backend/src/knowledge_database_service';
+import { load_normalized_database_snapshot } from '../backend/src/load_snapshot_for_serverless';
 
 export default function handler(req: IncomingMessage, res: ServerResponse): void {
   const snapshot = load_normalized_database_snapshot();
@@ -17,10 +17,12 @@ export default function handler(req: IncomingMessage, res: ServerResponse): void
     const detail_payload = get_metaforge_item_detail(snapshot, slug_param);
     if (!detail_payload) {
       res.statusCode = 404;
+      res.setHeader('Cache-Control', 'no-store');
       res.end(JSON.stringify({ error: `Item slug not found: ${slug_param}` }));
       return;
     }
     res.statusCode = 200;
+    res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=3600, stale-while-revalidate=86400');
     res.end(JSON.stringify(detail_payload));
     return;
   }
@@ -68,5 +70,6 @@ export default function handler(req: IncomingMessage, res: ServerResponse): void
   });
 
   res.statusCode = 200;
+  res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=3600, stale-while-revalidate=86400');
   res.end(JSON.stringify(payload));
 }

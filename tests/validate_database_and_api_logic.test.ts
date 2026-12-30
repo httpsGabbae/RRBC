@@ -15,6 +15,12 @@ import {
   search_metaforge_item_catalog,
 } from '../backend/src/knowledge_database_service.ts';
 import { validate_community_submission_payload } from '../backend/src/community_submission_validator.ts';
+import {
+  format_countdown_until_timestamp,
+  format_elapsed_server_age,
+  map_occupancy_code_to_label,
+  sanitize_server_tracker_query_params,
+} from '../backend/src/server_tracker_query_utils.ts';
 import type { NormalizedDatabaseSnapshot } from '../backend/src/knowledge_database_types.ts';
 
 const WORKSPACE_ROOT = process.cwd();
@@ -144,6 +150,41 @@ test('36-key vault matches exact reference counts, Mini Drill math, and honest n
   assert.equal(skipped_slot.haul_status, 'unverified');
   assert.equal(skipped_slot.haul_min_usd, null);
   assert.equal(skipped_slot.haul_max_usd, null);
+  assert.equal(skipped_slot.requirements.mini_drills_needed, 1);
+  assert.equal(skipped_slot.requirements.mini_drills_cost_usd, 18000);
+
+  const bank_vault_key = vault.keys.find((key) => key.key_slot_id === 'KEY-BANK-GOLD-VAULT');
+  assert.ok(bank_vault_key);
+  assert.equal(bank_vault_key.requirements.requires_bank_drill, true);
+  assert.ok(
+    bank_vault_key.requirements.barter_items.some(
+      (part) => part.slug === 'deposit-box-keys-1-full' && part.quantity === 1
+    )
+  );
+
+  const police_armory_key = vault.keys.find((key) => key.key_slot_id === 'KEY-POLICE-ARMORY');
+  assert.ok(police_armory_key);
+  assert.equal(police_armory_key.requirements.mini_drills_needed, 0);
+  assert.ok(
+    police_armory_key.requirements.barter_items.some(
+      (part) => part.slug === 'evidence' && part.quantity === 20
+    )
+  );
+
+  const art_gallery_key = vault.keys.find((key) => key.key_slot_id === 'KEY-ART-GALLERY');
+  assert.ok(art_gallery_key);
+  assert.equal(art_gallery_key.requirements.mini_drills_needed, 2);
+  assert.equal(art_gallery_key.requirements.mini_drills_cost_usd, 36000);
+  assert.equal(art_gallery_key.requirements.usb_charges_needed, 2);
+  assert.equal(art_gallery_key.requirements.security_cameras, 3);
+  assert.ok(
+    art_gallery_key.requirements.tools_to_bring.some((tool) => tool.slug === 'glass-cutter')
+  );
+
+  const seasons_safe_key = vault.keys.find((key) => key.key_slot_id === 'KEY-SAFE-SEASONS-HOTEL');
+  assert.ok(seasons_safe_key);
+  assert.equal(seasons_safe_key.requirements.mini_drills_needed, 0);
+  assert.equal(seasons_safe_key.requirements.security_cameras, 1);
 
   const catalog = search_metaforge_item_catalog(snapshot);
   assert.equal(catalog.total_catalog_count, 495);
@@ -201,4 +242,72 @@ test('Full 495-item MetaForge catalog, 5-tier rarities, $/slot math, pagination,
   assert.equal(reference.realm.districts.length, 10);
   assert.equal(reference.realm.buildings.length, 27);
   assert.equal(reference.realm.conquest.length, 22);
+});
+
+test('Server tracker query sanitization, occupancy labels, and age/countdown formatters behave strictly', () => {
+  const safe_params = sanitize_server_tracker_query_params({
+    region: 'INVALID',
+    type: 'hacked',
+    sort: 'drop_table',
+    desc: '999',
+    page: '-5',
+    q: '  Grand Heights  ',
+  });
+  assert.equal(safe_params.region, 'eu');
+  assert.equal(safe_params.type, 'first-timers');
+  assert.equal(safe_params.sort, 'game');
+  assert.equal(safe_params.desc, '1');
+  assert.equal(safe_params.page, 1);
+  assert.equal(safe_params.q, 'Grand Heights');
+
+  assert.equal(map_occupancy_code_to_label(0), 'Open');
+  assert.equal(map_occupancy_code_to_label(1), 'Filling');
+  assert.equal(map_occupancy_code_to_label(2), 'Full');
+  assert.equal(map_occupancy_code_to_label(9), 'Unknown');
+
+  const now_ms = 1_798_600_000_000;
+  assert.equal(format_elapsed_server_age(now_ms - 3 * 86_400_000 - 5 * 3_600_000, now_ms), '3d 5h');
+  assert.equal(format_elapsed_server_age(now_ms - 18 * 60_000, now_ms), '18m');
+  assert.match(format_elapsed_server_age(now_ms - 10 * 86_400_000, now_ms), /^[A-Z][a-z]{2} \d{1,2}$/);
+  assert.equal(format_countdown_until_timestamp(now_ms + 6 * 3_600_000 + 42 * 60_000, now_ms), '6h 42m');
+  assert.equal(format_countdown_until_timestamp(now_ms - 1000, now_ms), 'Due soon');
+});
+
+test('All 36 keys resolve target heists and accurate obtainment guides (zero fabricated drops)', () => {
+  const vault = get_keys_vault_catalog(snapshot);
+  assert.equal(vault.keys.length, 36);
+  const valid_heist_slugs = new Set(snapshot.metaforge_reference.heists.map((heist) => heist.slug));
+
+  for (const key_entry of vault.keys) {
+    const obtainment = key_entry.requirements.obtainment;
+    assert.ok(
+      obtainment.target_heist_slug && valid_heist_slugs.has(obtainment.target_heist_slug),
+      `Key ${key_entry.key_slot_id} (${key_entry.metaforge_slug}) missing valid target heist slug`
+    );
+    assert.ok(
+      obtainment.possible_locations.length >= 1,
+      `Key ${key_entry.key_slot_id} should have at least 1 obtainment location`
+    );
+  }
+
+  for (const gas_room_slug of ['room-key-5', 'room-key-6']) {
+    const gas_key = vault.keys.find((entry) => entry.metaforge_slug === gas_room_slug);
+    assert.ok(gas_key, `Missing ${gas_room_slug}`);
+    assert.equal(gas_key.requirements.obtainment.method_kind, 'green_safe_and_containers');
+    assert.equal(gas_key.requirements.obtainment.is_random_drop, true);
+    assert.equal(gas_key.requirements.obtainment.target_heist_slug, 'gas-station');
+    const green_safe_spots = gas_key.requirements.obtainment.possible_locations.filter(
+      (loc) => loc.safe_key_slug !== null
+    );
+    assert.equal(green_safe_spots.length, 14);
+  }
+
+  const bank_id_card = vault.keys.find((entry) => entry.metaforge_slug === 'id-card-5');
+  assert.ok(bank_id_card);
+  assert.equal(bank_id_card.requirements.obtainment.method_kind, 'barter_lennys_motel');
+  assert.equal(bank_id_card.requirements.obtainment.is_random_drop, false);
+
+  const gas_key_detail = get_metaforge_item_detail(snapshot, 'room-key-6');
+  assert.ok(gas_key_detail?.key_obtainment);
+  assert.equal(gas_key_detail.key_obtainment.method_kind, 'green_safe_and_containers');
 });

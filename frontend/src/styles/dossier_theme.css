@@ -1,23 +1,40 @@
 @import "tailwindcss";
 
 :root {
-  --hud-canvas: #0f131b;
-  --hud-panel: #191f2a;
-  --hud-panel-elevated: #202736;
-  --hud-slot: #262e3e;
-  --hud-inset: #131822;
-  --hud-border: rgba(148, 163, 184, 0.22);
-  --hud-border-strong: rgba(203, 213, 225, 0.38);
-  --hud-text-primary: #f1f5f9;
-  --hud-text-secondary: #94a3b8;
+  /* Emil Kowalski design-engineering motion tokens */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Quiet obsidian neutral surface system */
+  --surface-canvas: #09090b;
+  --surface-panel: #111113;
+  --surface-elevated: #17171a;
+  --surface-inset: #0d0d10;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text-primary: #fafafa;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+
+  /* Compatibility aliases mapped onto the new neutral system */
+  --hud-canvas: var(--surface-canvas);
+  --hud-panel: var(--surface-panel);
+  --hud-panel-elevated: var(--surface-elevated);
+  --hud-slot: #19191d;
+  --hud-inset: var(--surface-inset);
+  --hud-border: var(--border-subtle);
+  --hud-border-strong: var(--border-strong);
+  --hud-text-primary: var(--text-primary);
+  --hud-text-secondary: var(--text-secondary);
+
+  /* Exact MetaForge 5-tier rarity tokens */
   --rarity-common: #9a9894;
   --rarity-uncommon: #67f835;
   --rarity-epic: #e375ff;
   --rarity-legendary: #ffd500;
   --rarity-exotic: #e83030;
-  --rarity-unrated: #94a3b8;
-  --accent-usb: #38bdf8;
-  --accent-gold: #facc15;
+  --rarity-unrated: #a1a1aa;
 }
 
 * {
@@ -28,10 +45,11 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background: radial-gradient(circle at 20% 0%, #1d2638 0%, #0f131b 55%, #0b0e14 100%);
-  color: var(--hud-text-primary);
-  font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  background-color: var(--surface-canvas);
+  color: var(--text-primary);
+  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   min-height: 100vh;
 }
 
@@ -40,61 +58,282 @@ h2,
 h3,
 h4,
 .font-display {
-  font-family: "Space Grotesk", "IBM Plex Sans", system-ui, sans-serif;
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.02em;
 }
 
 code,
 pre,
 .font-mono-code {
   font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.prose-measure {
+  max-width: 65ch;
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent-gold);
+  outline: 2px solid rgba(250, 250, 250, 0.72);
   outline-offset: 2px;
 }
 
+/* Tactile press feedback (Emil Kowalski button rule: 160ms strong ease-out, scale 0.97) */
+.emil-press {
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.emil-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Pointer-gated hover lift (touch devices skip sticky false hovers) */
+.emil-card-hover {
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    transform 160ms var(--ease-out);
+}
+
+.emil-card-hover:active {
+  transform: scale(0.985);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .emil-card-hover:hover {
+    background-color: var(--surface-elevated);
+    border-color: var(--border-strong);
+  }
+}
+
+/* Drawer & backdrop entrance (Vaul-style curve, symmetric feel) */
+.emil-drawer-backdrop {
+  opacity: 0;
+  transition: opacity 220ms var(--ease-out);
+}
+
+.emil-drawer-backdrop[data-open="true"] {
+  opacity: 1;
+}
+
+.emil-drawer-panel {
+  opacity: 0;
+  transform: translateX(32px);
+  transition:
+    transform 300ms var(--ease-drawer),
+    opacity 220ms var(--ease-out);
+}
+
+.emil-drawer-panel[data-open="true"] {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* Subtle tactical grid backdrop for offline vector maps & tree */
 .blueprint-grid-bg {
-  background-color: #101620;
+  background-color: #0b0b0e;
   background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+    linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
   background-size: 28px 28px;
 }
 
+/* Eased gradient text stops for Keys Vault haul ranges */
 .haul-gradient-exotic {
-  background: linear-gradient(90deg, #22d3ee 0%, #a855f7 50%, #fb7185 100%);
+  background: linear-gradient(90deg, #ff7070 0%, #f43f5e 45%, #fbbf24 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
 .haul-gradient-legendary {
-  background: linear-gradient(90deg, #fde047 0%, #fb923c 55%, #f472b6 100%);
+  background: linear-gradient(90deg, #fde047 0%, #f59e0b 55%, #fb923c 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
 .haul-gradient-epic {
-  background: linear-gradient(90deg, #4ade80 0%, #22d3ee 55%, #c084fc 100%);
+  background: linear-gradient(90deg, #e879f9 0%, #c084fc 55%, #818cf8 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
 .haul-gradient-uncommon {
-  background: linear-gradient(90deg, #facc15 0%, #4ade80 65%, #34d399 100%);
+  background: linear-gradient(90deg, #86efac 0%, #4ade80 55%, #22c55e 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
+/* Reduced motion: keep gentle opacity comprehension, remove movement */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+  .emil-press {
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease;
   }
+
+  .emil-press:active:not(:disabled) {
+    transform: none;
+  }
+
+  .emil-card-hover {
+    transition:
+      border-color 150ms ease,
+      background-color 150ms ease;
+  }
+
+  .emil-card-hover:active {
+    transform: none;
+  }
+
+  .emil-drawer-panel {
+    transform: none;
+    transition: opacity 180ms ease-out;
+  }
+
+  .emil-drawer-panel[data-open="true"] {
+    transform: none;
+  }
+}
+
+/* Native Leaflet dark theme overrides for 1:1 raster tile maps */
+.leaflet-container {
+  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: #0b0b0e;
+  outline: none;
+}
+
+.rob-map-pin-wrap,
+.rob-district-label-wrap,
+.rob-hub-pill-wrap {
+  background: transparent;
+  border: none;
+}
+
+.rob-map-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  background: rgba(12, 12, 15, 0.92);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+  transition: transform 140ms var(--ease-out), box-shadow 140ms ease;
+}
+
+.rob-map-pin img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.rob-map-pin:hover {
+  transform: scale(1.12);
+}
+
+.rob-map-pin-selected {
+  transform: scale(1.18);
+  box-shadow:
+    0 0 0 3px rgba(255, 255, 255, 0.35),
+    0 6px 18px rgba(0, 0, 0, 0.7);
+}
+
+.rob-district-label {
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #fafafa;
+  text-shadow:
+    0 1px 2px #000,
+    0 0 6px rgba(0, 0, 0, 0.9),
+    1px 1px 0 rgba(0, 0, 0, 0.85),
+    -1px -1px 0 rgba(0, 0, 0, 0.85);
+  pointer-events: none;
+}
+
+.rob-district-label-realm {
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: #fef08a;
+}
+
+.rob-hub-pill {
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  border: 1.5px solid #38bdf8;
+  background: rgba(9, 9, 11, 0.9);
+  color: #e0f2fe;
+  font-size: 11px;
+  font-weight: 600;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+}
+
+.rob-hub-pill-selected {
+  border-color: #fafafa;
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.leaflet-tooltip.rob-map-tooltip {
+  background: rgba(12, 12, 15, 0.94);
+  color: #fafafa;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 500;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+}
+
+.leaflet-tooltip.rob-map-tooltip::before {
+  border-top-color: rgba(12, 12, 15, 0.94);
+}
+
+.rob-target-tag {
+  transform: translate(-50%, -215%);
+  white-space: nowrap;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  border: 1px solid #fbbf24;
+  background: rgba(9, 9, 11, 0.96);
+  color: #fde047;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
+  pointer-events: none;
+}
+
+.rob-obtain-tag {
+  transform: translate(-50%, 145%);
+  white-space: nowrap;
+  padding: 1px 4px;
+  border-radius: 9999px;
+  border: 1px solid rgba(103, 248, 53, 0.65);
+  background: rgba(9, 9, 11, 0.92);
+  color: #8bff63;
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  pointer-events: none;
 }

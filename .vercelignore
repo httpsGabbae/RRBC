@@ -1,0 +1,16 @@
+node_modules/
+frontend/dist/
+.git/
+research/
+documentation/
+tests/
+scripts/
+data/
+database/imports/
+database/migrations/
+database/schema/
+database/exports/*.sqlite
+database/exports/*.sqlite-*
+database/*.md
+database/*.csv
+README.md

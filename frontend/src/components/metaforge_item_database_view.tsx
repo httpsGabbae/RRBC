@@ -23,13 +23,9 @@ import { MetaforgeItemDetailDrawer } from './metaforge_item_detail_drawer.tsx';
 interface MetaforgeItemDatabaseViewProps {
   global_query: string;
   on_global_query_change: (next_query: string) => void;
-  on_inspect_dossier: (entity_id: string) => void;
 }
 
 interface CatalogResponsePayload {
-  source_website: string;
-  source_url: string;
-  attribution_required: string;
   categories: Record<string, string>;
   category_counts: Record<string, number>;
   sub_types_by_category: Record<string, Array<{ type_name: string; count: number }>>;
@@ -54,10 +50,22 @@ const RARITY_FILTERS: Array<{ value: number | 'unrated'; label: MetaforgeRarityL
 
 const WEAPON_TIER_FILTERS = [1, 2, 3];
 
+const DATABASE_CATEGORY_ICON_SLUGS: Record<string, string> = {
+  weapons: 'rc556_m1',
+  'ammo-grenades': 'rifle_ammo_1',
+  'armor-bags': 'vest5_m1',
+  medicine: 'injector_1',
+  'keys-tools': 'safe_key_1',
+  drugs: 'drugs_1',
+  valuables: 'gold_bar_1',
+  vehicles: 'fukurou_tensa',
+  'car-upgrades': 'car_ecu_2',
+  base: 'home_2',
+};
+
 export function MetaforgeItemDatabaseView({
   global_query,
   on_global_query_change,
-  on_inspect_dossier,
 }: MetaforgeItemDatabaseViewProps): React.ReactElement {
   const [selected_category, set_selected_category] = useState<string>('ALL');
   const [selected_sub_type, set_selected_sub_type] = useState<string>('ALL');
@@ -132,38 +140,29 @@ export function MetaforgeItemDatabaseView({
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="rounded-xl border border-[var(--hud-border)] bg-[var(--hud-panel)] p-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
           <div>
-            <h2 className="text-xl font-semibold text-white">ROB RUN Item Database</h2>
-            <p className="mt-1 text-xs text-[var(--hud-text-secondary)]">
-              Full {catalog_data?.total_catalog_count ?? 495}-item reference copied from{' '}
-              <a
-                href="https://metaforge.app/rob-run/database/all/page/1"
-                target="_blank"
-                rel="noreferrer"
-                className="text-sky-400 hover:underline"
-              >
-                metaforge.app/rob-run/database
-              </a>{' '}
-              with stats, $/slot efficiency, weapon ballistics, and shipment unlocks.
+            <h2 className="text-lg font-semibold text-white">Item Database</h2>
+            <p className="prose-measure mt-0.5 text-xs text-[var(--text-secondary)]">
+              Prices, inventory efficiency ($/slot), weapon ballistics, and shipment unlocks.
             </p>
           </div>
-          <span className="rounded border border-amber-400/35 bg-amber-500/10 px-2.5 py-1 font-mono-code text-[11px] text-amber-200">
+          <span className="font-mono-code text-xs text-[var(--text-secondary)] tabular-nums">
             {catalog_data?.filtered_count ?? 495} items · page {catalog_data?.page ?? 1} of{' '}
             {catalog_data?.total_pages ?? 13}
           </span>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-2.5">
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           <label className="relative min-w-[220px] flex-1">
-            <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
+            <Search className="pointer-events-none absolute top-2.5 left-3 h-3.5 w-3.5 text-[var(--text-muted)]" />
             <input
               type="search"
               value={global_query}
               onChange={(event) => on_global_query_change(event.target.value)}
-              placeholder="Search items, slugs, types, notes..."
-              className="w-full rounded-lg border border-[var(--hud-border)] bg-[var(--hud-inset)] py-2 pr-3 pl-9 text-sm text-white placeholder:text-slate-500"
+              placeholder="Search items, types, or notes..."
+              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] py-2 pr-3 pl-9 text-xs text-white placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)]"
             />
           </label>
 
@@ -171,24 +170,24 @@ export function MetaforgeItemDatabaseView({
             value={sort_by}
             onChange={(event) => set_sort_by(event.target.value as MetaforgeCatalogSortOption)}
             aria-label="Sort items by"
-            className="rounded-lg border border-[var(--hud-border)] bg-[var(--hud-inset)] px-3 py-2 text-xs text-white"
+            className="emil-press cursor-pointer rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-3 py-2 text-xs text-white hover:border-[var(--border-strong)]"
           >
-            <option value="rarity">Sort: Rarity (high → low)</option>
-            <option value="name">Sort: Name (A → Z)</option>
-            <option value="sell_desc">Sort: Sell price (high → low)</option>
-            <option value="buy_desc">Sort: Buy price (high → low)</option>
-            <option value="per_slot_desc">Sort: Value per slot ($/slot)</option>
+            <option value="rarity">Sort: Rarity</option>
+            <option value="name">Sort: Name</option>
+            <option value="sell_desc">Sort: Sell price</option>
+            <option value="buy_desc">Sort: Buy price</option>
+            <option value="per_slot_desc">Sort: Value / slot</option>
           </select>
 
-          <div className="inline-flex rounded-lg border border-[var(--hud-border)] bg-[var(--hud-inset)] p-0.5 text-xs">
+          <div className="inline-flex rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-0.5 text-xs">
             <button
               type="button"
               onClick={() => set_view_mode('grid')}
               aria-label="Grid view"
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 font-medium ${
+              className={`emil-press inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 font-medium ${
                 view_mode === 'grid'
-                  ? 'bg-amber-500/20 text-amber-200'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-white/[0.1] text-white'
+                  : 'text-[var(--text-secondary)] hover:text-white'
               }`}
             >
               <LayoutGrid className="h-3.5 w-3.5" />
@@ -198,10 +197,10 @@ export function MetaforgeItemDatabaseView({
               type="button"
               onClick={() => set_view_mode('list')}
               aria-label="List view"
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 font-medium ${
+              className={`emil-press inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 font-medium ${
                 view_mode === 'list'
-                  ? 'bg-amber-500/20 text-amber-200'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-white/[0.1] text-white'
+                  : 'text-[var(--text-secondary)] hover:text-white'
               }`}
             >
               <List className="h-3.5 w-3.5" />
@@ -210,8 +209,8 @@ export function MetaforgeItemDatabaseView({
           </div>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">
-          <span className="text-slate-400">Rarity:</span>
+        <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px]">
+          <span className="mr-1 text-[var(--text-muted)]">Rarity</span>
           {RARITY_FILTERS.map((rarity_option) => {
             const is_active = selected_rarity === rarity_option.value;
             const style_token = METAFORGE_RARITY_STYLE[rarity_option.label];
@@ -225,18 +224,18 @@ export function MetaforgeItemDatabaseView({
                   )
                 }
                 style={{
-                  borderColor: is_active ? style_token.hex : 'rgba(148,163,184,0.22)',
-                  color: is_active ? style_token.hex : '#cbd5e1',
-                  backgroundColor: is_active ? 'rgba(255,255,255,0.08)' : 'transparent',
+                  borderColor: is_active ? style_token.hex : 'rgba(255,255,255,0.1)',
+                  color: is_active ? style_token.hex : '#a1a1aa',
+                  backgroundColor: is_active ? 'rgba(255,255,255,0.06)' : 'transparent',
                 }}
-                className="cursor-pointer rounded-full border px-2.5 py-0.5 font-medium transition-colors hover:bg-white/10"
+                className="emil-press cursor-pointer rounded-full border px-2.5 py-0.5 font-medium hover:bg-white/[0.06]"
               >
                 {rarity_option.label}
               </button>
             );
           })}
 
-          <span className="ml-2 text-slate-400">Tier:</span>
+          <span className="mr-1 ml-2 text-[var(--text-muted)]">Tier</span>
           {WEAPON_TIER_FILTERS.map((tier_num) => {
             const is_active = selected_tier === tier_num;
             return (
@@ -244,10 +243,10 @@ export function MetaforgeItemDatabaseView({
                 key={tier_num}
                 type="button"
                 onClick={() => set_selected_tier((prev) => (prev === tier_num ? null : tier_num))}
-                className={`cursor-pointer rounded-full border px-2 py-0.5 font-mono-code font-medium ${
+                className={`emil-press cursor-pointer rounded-full border px-2 py-0.5 font-mono-code font-medium tabular-nums ${
                   is_active
-                    ? 'border-sky-400 bg-sky-500/20 text-sky-200'
-                    : 'border-[var(--hud-border)] text-slate-300 hover:bg-white/10'
+                    ? 'border-white/40 bg-white/[0.1] text-white'
+                    : 'border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-white/[0.05]'
                 }`}
               >
                 Mk{tier_num}
@@ -255,41 +254,48 @@ export function MetaforgeItemDatabaseView({
             );
           })}
 
-          <label className="ml-2 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--hud-border)] px-2.5 py-0.5 text-slate-200">
+          <label className="ml-2 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border-subtle)] px-2.5 py-0.5 text-[var(--text-secondary)] hover:text-white">
             <input
               type="checkbox"
               checked={only_shipments}
               onChange={(event) => set_only_shipments(event.target.checked)}
-              className="accent-amber-400"
+              className="accent-white"
             />
-            Shipments ({catalog_data?.shipments_unlockable_count ?? 173})
+            <span className="tabular-nums">
+              Shipments ({catalog_data?.shipments_unlockable_count ?? 173})
+            </span>
           </label>
 
           <button
             type="button"
             onClick={handle_reset_filters}
-            className="ml-auto cursor-pointer text-slate-400 hover:text-white"
+            className="emil-press ml-auto cursor-pointer rounded px-2 py-0.5 text-[var(--text-muted)] hover:text-white"
           >
-            Reset filters
+            Reset
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[230px_1fr]">
-        <aside className="rounded-xl border border-[var(--hud-border)] bg-[var(--hud-panel)] p-3">
-          <div className="mb-2 text-xs font-semibold text-white">Categories</div>
-          <div className="space-y-1 text-xs">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[220px_1fr]">
+        <aside className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-2.5">
+          <div className="mb-1.5 px-2 text-[11px] font-medium text-[var(--text-muted)]">
+            Categories
+          </div>
+          <div className="space-y-0.5 text-xs">
             <button
               type="button"
               onClick={() => handle_select_category('ALL')}
-              className={`flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-left ${
+              className={`emil-press flex w-full cursor-pointer items-center justify-between rounded-md px-2.5 py-1.5 text-left ${
                 selected_category === 'ALL'
-                  ? 'bg-amber-500/20 font-semibold text-amber-200'
-                  : 'text-slate-300 hover:bg-white/5'
+                  ? 'bg-white/[0.09] font-medium text-white'
+                  : 'text-[var(--text-secondary)] hover:bg-white/[0.04] hover:text-white'
               }`}
             >
-              <span>All Items</span>
-              <span className="font-mono-code text-[11px] text-slate-400">
+              <span className="flex items-center gap-2">
+                <LayoutGrid className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />
+                <span>All Items</span>
+              </span>
+              <span className="font-mono-code text-[11px] text-[var(--text-muted)] tabular-nums">
                 {catalog_data?.total_catalog_count ?? 495}
               </span>
             </button>
@@ -298,41 +304,50 @@ export function MetaforgeItemDatabaseView({
               Object.entries(catalog_data.categories).map(([category_slug, category_label]) => {
                 const is_selected = selected_category === category_slug;
                 const sub_types = catalog_data.sub_types_by_category[category_slug] ?? [];
+                const category_icon_slug = DATABASE_CATEGORY_ICON_SLUGS[category_slug];
                 return (
                   <div key={category_slug}>
                     <button
                       type="button"
                       onClick={() => handle_select_category(category_slug)}
-                      className={`flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-left ${
+                      className={`emil-press flex w-full cursor-pointer items-center justify-between rounded-md px-2.5 py-1.5 text-left ${
                         is_selected
-                          ? 'bg-amber-500/20 font-semibold text-amber-200'
-                          : 'text-slate-300 hover:bg-white/5'
+                          ? 'bg-white/[0.09] font-medium text-white'
+                          : 'text-[var(--text-secondary)] hover:bg-white/[0.04] hover:text-white'
                       }`}
                     >
-                      <span className="flex items-center gap-1 truncate">
+                      <span className="flex items-center gap-2 truncate">
+                        {category_icon_slug ? (
+                          <MetaforgeItemImage
+                            icon_slug={category_icon_slug}
+                            alt_text={category_label}
+                            className="h-4 w-4 shrink-0"
+                          />
+                        ) : null}
+                        <span className="truncate">{category_label}</span>
                         {sub_types.length > 1 && (
                           <ChevronDown
-                            className={`h-3 w-3 shrink-0 transition-transform ${
-                              is_selected ? 'rotate-0' : '-rotate-90 text-slate-500'
+                            className={`h-3 w-3 shrink-0 text-[var(--text-muted)] ${
+                              is_selected ? 'rotate-0' : '-rotate-90'
                             }`}
+                            style={{ transition: 'transform 160ms var(--ease-out)' }}
                           />
                         )}
-                        <span className="truncate">{category_label}</span>
                       </span>
-                      <span className="font-mono-code text-[11px] text-slate-400">
+                      <span className="font-mono-code text-[11px] text-[var(--text-muted)] tabular-nums">
                         {catalog_data.category_counts[category_slug] ?? 0}
                       </span>
                     </button>
 
                     {is_selected && sub_types.length > 1 && (
-                      <div className="mt-1 ml-3 space-y-0.5 border-l border-[var(--hud-border)] pl-2">
+                      <div className="mt-0.5 ml-3 space-y-0.5 border-l border-[var(--border-subtle)] pl-2">
                         <button
                           type="button"
                           onClick={() => set_selected_sub_type('ALL')}
-                          className={`flex w-full cursor-pointer items-center justify-between rounded px-2 py-1 text-[11px] ${
+                          className={`emil-press flex w-full cursor-pointer items-center justify-between rounded px-2 py-1 text-[11px] ${
                             selected_sub_type === 'ALL'
-                              ? 'bg-white/10 font-medium text-white'
-                              : 'text-slate-400 hover:text-white'
+                              ? 'bg-white/[0.08] font-medium text-white'
+                              : 'text-[var(--text-muted)] hover:text-white'
                           }`}
                         >
                           <span>All {category_label}</span>
@@ -342,14 +357,14 @@ export function MetaforgeItemDatabaseView({
                             key={sub_type_entry.type_name}
                             type="button"
                             onClick={() => set_selected_sub_type(sub_type_entry.type_name)}
-                            className={`flex w-full cursor-pointer items-center justify-between rounded px-2 py-1 text-left text-[11px] ${
+                            className={`emil-press flex w-full cursor-pointer items-center justify-between rounded px-2 py-1 text-left text-[11px] ${
                               selected_sub_type === sub_type_entry.type_name
-                                ? 'bg-sky-500/20 font-medium text-sky-200'
-                                : 'text-slate-400 hover:text-white'
+                                ? 'bg-white/[0.08] font-medium text-white'
+                                : 'text-[var(--text-muted)] hover:text-white'
                             }`}
                           >
                             <span className="truncate">{sub_type_entry.type_name}</span>
-                            <span className="font-mono-code text-[10px]">
+                            <span className="font-mono-code text-[10px] tabular-nums">
                               {sub_type_entry.count}
                             </span>
                           </button>
@@ -364,7 +379,7 @@ export function MetaforgeItemDatabaseView({
 
         <div className="flex flex-col gap-3">
           {view_mode === 'grid' ? (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
               {catalog_data?.items.map((item) => {
                 const rarity_style = METAFORGE_RARITY_STYLE[item.rarity_label];
                 return (
@@ -372,66 +387,67 @@ export function MetaforgeItemDatabaseView({
                     key={item.slug}
                     type="button"
                     onClick={() => set_active_item_slug(item.slug)}
-                    style={{ borderColor: rarity_style.border_tint }}
-                    className="group flex cursor-pointer items-stretch gap-3 rounded-xl border bg-[var(--hud-panel)] p-3 text-left transition-colors hover:bg-[var(--hud-panel-elevated)]"
+                    className="emil-card-hover flex cursor-pointer items-stretch gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-3 text-left"
                   >
                     <div
                       style={{
                         background: rarity_style.bg_tint,
-                        borderBottom: `3px solid ${rarity_style.hex}`,
+                        borderBottom: `2px solid ${rarity_style.hex}`,
                       }}
-                      className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg border border-white/10"
+                      className="flex h-[74px] w-[74px] shrink-0 items-center justify-center rounded-lg border border-white/[0.06]"
                     >
                       <MetaforgeItemImage
                         icon_slug={item.icon}
                         alt_text={item.name}
                         fallback_kind={item.type === 'Key' ? 'key' : 'item'}
-                        className="h-16 w-16 transition-transform group-hover:scale-105"
+                        className="h-14 w-14"
                       />
                     </div>
 
                     <div className="flex min-w-0 flex-1 flex-col justify-between">
                       <div>
                         <div className="flex items-start justify-between gap-2">
-                          <h3 className="truncate text-sm font-semibold text-white">
-                            {item.name}
-                          </h3>
+                          <h3 className="truncate text-sm font-medium text-white">{item.name}</h3>
                           {item.sell !== null && (
-                            <span className="shrink-0 font-mono-code text-xs font-semibold text-emerald-300">
+                            <span className="shrink-0 font-mono-code text-xs font-medium text-emerald-400 tabular-nums">
                               ${item.sell.toLocaleString()}
                             </span>
                           )}
                         </div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px]">
-                          <span className={`font-semibold ${rarity_style.text_class}`}>
+                          <span className={`font-medium ${rarity_style.text_class}`}>
                             {item.rarity_label}
                           </span>
-                          <span className="text-slate-500">·</span>
-                          <span className="text-slate-300">
+                          <span className="text-[var(--text-muted)]">·</span>
+                          <span className="text-[var(--text-secondary)]">
                             {item.type ?? catalog_data.categories[item.category] ?? item.category}
                           </span>
                           {item.tier !== null && (
-                            <span className="font-mono-code text-sky-300">Mk{item.tier}</span>
+                            <span className="font-mono-code text-[var(--text-secondary)] tabular-nums">
+                              Mk{item.tier}
+                            </span>
                           )}
                           {item.size && (
-                            <span className="font-mono-code text-slate-400">{item.size}</span>
+                            <span className="font-mono-code text-[var(--text-muted)] tabular-nums">
+                              {item.size}
+                            </span>
                           )}
                           {item.shipment && (
-                            <span className="inline-flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-0.2 font-mono-code text-[10px] text-amber-300">
+                            <span className="inline-flex items-center gap-0.5 rounded bg-white/[0.06] px-1.5 py-0.5 font-mono-code text-[10px] text-amber-300 tabular-nums">
                               <LockOpen className="h-2.5 w-2.5" />
                               {item.shipment.tier ?? 'Base'}
                             </span>
                           )}
                         </div>
-                        <p className="mt-1 line-clamp-2 text-xs text-slate-400">
-                          {item.text ?? 'No description provided.'}
+                        <p className="mt-1 line-clamp-2 text-xs text-[var(--text-muted)]">
+                          {item.text ?? '—'}
                         </p>
                       </div>
 
-                      <div className="mt-1.5 flex items-center justify-between text-[10px] text-slate-500">
-                        <span>{item.note ?? item.slug}</span>
+                      <div className="mt-1.5 flex items-center justify-between text-[10px] text-[var(--text-muted)]">
+                        <span className="truncate">{item.note ?? ''}</span>
                         {item.sell_per_slot_usd !== null && (
-                          <span className="font-mono-code text-sky-300">
+                          <span className="shrink-0 font-mono-code text-[var(--text-secondary)] tabular-nums">
                             ${item.sell_per_slot_usd.toLocaleString()}/slot
                           </span>
                         )}
@@ -442,10 +458,10 @@ export function MetaforgeItemDatabaseView({
               })}
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-[var(--hud-border)] bg-[var(--hud-panel)]">
-              <table className="w-full min-w-[760px] border-collapse text-left text-xs">
+            <div className="overflow-x-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)]">
+              <table className="w-full min-w-[740px] border-collapse text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[var(--hud-border)] bg-[var(--hud-inset)] font-semibold text-slate-400">
+                  <tr className="border-b border-[var(--border-subtle)] bg-[var(--surface-inset)] font-medium text-[var(--text-muted)]">
                     <th className="px-3 py-2.5">Item</th>
                     <th className="px-3 py-2.5">Type</th>
                     <th className="px-3 py-2.5">Rarity</th>
@@ -463,7 +479,7 @@ export function MetaforgeItemDatabaseView({
                       <tr
                         key={item.slug}
                         onClick={() => set_active_item_slug(item.slug)}
-                        className="cursor-pointer border-b border-[var(--hud-border)] last:border-b-0 hover:bg-white/[0.04]"
+                        className="cursor-pointer border-b border-[var(--border-subtle)] last:border-b-0 hover:bg-white/[0.03]"
                       >
                         <td className="px-3 py-2">
                           <div className="flex items-center gap-2.5">
@@ -472,7 +488,7 @@ export function MetaforgeItemDatabaseView({
                                 background: rarity_style.bg_tint,
                                 borderBottom: `2px solid ${rarity_style.hex}`,
                               }}
-                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-white/10"
+                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-white/[0.06]"
                             >
                               <MetaforgeItemImage
                                 icon_slug={item.icon}
@@ -484,33 +500,33 @@ export function MetaforgeItemDatabaseView({
                             <div className="min-w-0">
                               <div className="font-medium text-white">{item.name}</div>
                               {item.note && (
-                                <div className="text-[10px] text-slate-400">{item.note}</div>
+                                <div className="text-[10px] text-[var(--text-muted)]">{item.note}</div>
                               )}
                             </div>
                           </div>
                         </td>
-                        <td className="px-3 py-2 text-slate-300">
+                        <td className="px-3 py-2 text-[var(--text-secondary)]">
                           {item.type ?? item.category}
                           {item.tier !== null ? ` · Mk${item.tier}` : ''}
                         </td>
-                        <td className={`px-3 py-2 font-semibold ${rarity_style.text_class}`}>
+                        <td className={`px-3 py-2 font-medium ${rarity_style.text_class}`}>
                           {item.rarity_label}
                         </td>
-                        <td className="px-3 py-2 font-mono-code text-slate-400">
+                        <td className="px-3 py-2 font-mono-code text-[var(--text-muted)] tabular-nums">
                           {item.size ?? '—'}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono-code text-amber-300">
+                        <td className="px-3 py-2 text-right font-mono-code text-[var(--text-secondary)] tabular-nums">
                           {item.buy !== null ? `$${item.buy.toLocaleString()}` : '—'}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono-code text-emerald-300">
+                        <td className="px-3 py-2 text-right font-mono-code text-emerald-400 tabular-nums">
                           {item.sell !== null ? `$${item.sell.toLocaleString()}` : '—'}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono-code text-sky-300">
+                        <td className="px-3 py-2 text-right font-mono-code text-white tabular-nums">
                           {item.sell_per_slot_usd !== null
                             ? `$${item.sell_per_slot_usd.toLocaleString()}`
                             : '—'}
                         </td>
-                        <td className="px-3 py-2 font-mono-code text-[11px] text-amber-200">
+                        <td className="px-3 py-2 font-mono-code text-[11px] text-amber-300 tabular-nums">
                           {item.shipment
                             ? `${item.shipment.tier ?? 'Base'}${
                                 item.shipment.price !== null
@@ -528,14 +544,14 @@ export function MetaforgeItemDatabaseView({
           )}
 
           {catalog_data && catalog_data.items.length === 0 && (
-            <div className="rounded-xl border border-[var(--hud-border)] bg-[var(--hud-panel)] p-8 text-center text-sm text-slate-400">
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-8 text-center text-xs text-[var(--text-muted)]">
               No items match your active filters.
             </div>
           )}
 
           {catalog_data && catalog_data.total_pages > 1 && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--hud-border)] bg-[var(--hud-panel)] px-4 py-2.5 text-xs">
-              <span className="text-slate-400">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] px-4 py-2.5 text-xs">
+              <span className="text-[var(--text-muted)] tabular-nums">
                 Showing {catalog_data.count} of {catalog_data.filtered_count} items (page{' '}
                 {catalog_data.page}/{catalog_data.total_pages})
               </span>
@@ -544,7 +560,7 @@ export function MetaforgeItemDatabaseView({
                   type="button"
                   disabled={catalog_data.page <= 1}
                   onClick={() => set_current_page((prev) => Math.max(1, prev - 1))}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded border border-[var(--hud-border)] px-2 py-1 text-slate-200 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="emil-press inline-flex cursor-pointer items-center gap-1 rounded-md border border-[var(--border-subtle)] px-2.5 py-1 text-[var(--text-secondary)] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
                   Prev
@@ -554,10 +570,10 @@ export function MetaforgeItemDatabaseView({
                     key={page_num}
                     type="button"
                     onClick={() => set_current_page(page_num)}
-                    className={`cursor-pointer rounded border px-2.5 py-1 font-mono-code ${
+                    className={`emil-press cursor-pointer rounded-md border px-2.5 py-1 font-mono-code tabular-nums ${
                       page_num === catalog_data.page
-                        ? 'border-amber-400 bg-amber-500/20 font-semibold text-amber-200'
-                        : 'border-[var(--hud-border)] text-slate-300 hover:bg-white/10'
+                        ? 'border-white/30 bg-white/[0.1] font-medium text-white'
+                        : 'border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-white'
                     }`}
                   >
                     {page_num}
@@ -569,7 +585,7 @@ export function MetaforgeItemDatabaseView({
                   onClick={() =>
                     set_current_page((prev) => Math.min(catalog_data.total_pages, prev + 1))
                   }
-                  className="inline-flex cursor-pointer items-center gap-1 rounded border border-[var(--hud-border)] px-2 py-1 text-slate-200 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="emil-press inline-flex cursor-pointer items-center gap-1 rounded-md border border-[var(--border-subtle)] px-2.5 py-1 text-[var(--text-secondary)] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Next
                   <ChevronRight className="h-3.5 w-3.5" />
@@ -584,7 +600,6 @@ export function MetaforgeItemDatabaseView({
         item_slug={active_item_slug}
         on_close={() => set_active_item_slug(null)}
         on_select_item_slug={set_active_item_slug}
-        on_inspect_dossier={on_inspect_dossier}
       />
     </section>
   );

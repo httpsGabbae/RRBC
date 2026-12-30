@@ -295,6 +295,62 @@ export interface KeyVaultEntry {
   visual_motif: string;
 }
 
+export interface KeyRequirementItem {
+  slug: string;
+  name: string;
+  icon: string;
+  quantity: number;
+  role: 'required_tool' | 'optional_tool' | 'barter_ingredient' | 'building_tool';
+  unit_buy_usd: number | null;
+  total_buy_usd: number | null;
+  usage_note: string;
+}
+
+export interface KeyObtainmentLocation {
+  map_id: 'looty-bay' | 'lennys-motel';
+  heist_slug: string | null;
+  location_name: string;
+  area_name: string;
+  reason: string;
+  safe_key_slug: string | null;
+  safe_count: number;
+  container_count: number;
+}
+
+export interface KeyObtainmentGuide {
+  method_kind:
+    | 'green_safe_and_containers'
+    | 'containers_random'
+    | 'barter_lennys_motel'
+    | 'trade_laptop'
+    | 'charge_bank_deposit_boxes';
+  badge_label: string;
+  summary: string;
+  is_random_drop: boolean;
+  target_heist_slug: string | null;
+  recommended_map_id: 'looty-bay' | 'lennys-motel';
+  possible_locations: KeyObtainmentLocation[];
+}
+
+export interface KeyRequirementsSummary {
+  how_to_obtain: string;
+  how_to_use: string;
+  mini_drills_needed: number;
+  mini_drills_cost_usd: number;
+  usb_charges_needed: number | null;
+  requires_bank_drill: boolean;
+  security_cameras: number;
+  security_alarms: number;
+  barter_cash_usd: number;
+  barter_items: KeyRequirementItem[];
+  tools_to_bring: KeyRequirementItem[];
+  obtainment: KeyObtainmentGuide;
+}
+
+export type EnrichedKeyVaultEntry = KeyVaultEntry & {
+  requirements: KeyRequirementsSummary;
+};
+
 export type MetaforgeRarityLabel =
   | 'Common'
   | 'Uncommon'
@@ -663,4 +719,75 @@ export interface CommunitySubmissionValidationResult {
   validation_errors: string[];
   sanitized_record: Record<string, string | boolean | null> | null;
   github_pr_markdown: string | null;
+}
+
+export interface MetaforgePlayersResponse {
+  fetched_at: number;
+  players: number | null;
+  cached?: boolean;
+}
+
+export interface MetaforgeServerEntry {
+  id: number;
+  name: string;
+  occupancy: number;
+  startTs: number;
+  scheduled: boolean;
+  peak: number;
+  fullAt: number | null;
+  wipes: number;
+  firstSeen: number | null;
+  recordedSince: number | null;
+}
+
+export interface MetaforgeClosedServerEntry {
+  id: number;
+  name: string;
+  startTs: number;
+  lastSeen: number;
+  peak: number;
+}
+
+export interface MetaforgeServersResponse {
+  updatedAt: number;
+  type: 'first-timers' | 'veterans';
+  types: Array<{ id: string; name: string; count: number }>;
+  regions: Array<{
+    id: string;
+    name: string;
+    count: number;
+    nextScheduledTs: number | null;
+  }>;
+  region: {
+    id: string;
+    name: string;
+    fetchedAt: number;
+    unavailable: boolean;
+    nextScheduledTs: number | null;
+    trackedSince: number | null;
+    closed: MetaforgeClosedServerEntry[];
+  };
+  servers: MetaforgeServerEntry[];
+  total: number;
+  page: number;
+  pages: number;
+  pageSize: number;
+  maintenance: {
+    active: boolean;
+    since: number | null;
+    endedAt: number | null;
+    notice: string | null;
+  };
+}
+
+export interface MetaforgeServerHistoryResponse {
+  available: boolean;
+  id: number;
+  points: Array<{ ts: number; population: number }>;
+  runs: Array<{
+    startTs: number;
+    wipedAt: number;
+    peak: number;
+    fullAt: number | null;
+  }>;
 }

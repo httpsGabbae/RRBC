@@ -1,26 +1,31 @@
 import React, { useEffect, useState } from 'react';
 import {
   KeyRound,
-  Info,
   Search,
   MapPin,
   TrendingUp,
   Pin,
-  FileSearch,
-  AlertTriangle,
   ArrowUpDown,
+  Wrench,
+  Camera,
+  Bell,
+  Compass,
+  Crosshair,
+  ChevronDown,
 } from 'lucide-react';
 import type {
-  KeyVaultEntry,
+  EnrichedKeyVaultEntry,
+  KeyObtainmentGuide,
   KeyVaultFilterCategory,
   KeyVaultRarity,
 } from '../../../backend/src/knowledge_database_types.ts';
+import type { MapNavigationFocusRequest } from '../app_shell.tsx';
 import { fetch_keys_vault } from '../services/companion_api_client.ts';
 import { MetaforgeItemImage } from './metaforge_item_image.tsx';
+import { MetaforgeItemDetailDrawer } from './metaforge_item_detail_drawer.tsx';
 
 interface KeysVaultLootExplorerProps {
-  on_locate_on_map: (building_entity_id: string) => void;
-  on_inspect_dossier: (entity_id: string) => void;
+  on_open_map_focus: (focus_request: Omit<MapNavigationFocusRequest, 'request_nonce'>) => void;
 }
 
 interface VaultPayload {
@@ -34,7 +39,7 @@ interface VaultPayload {
   };
   areas: string[];
   mini_drill_unit_cost_usd: number;
-  keys: KeyVaultEntry[];
+  keys: EnrichedKeyVaultEntry[];
 }
 
 const RARITY_ORDER: KeyVaultRarity[] = ['EXOTIC', 'LEGENDARY', 'EPIC', 'UNCOMMON'];
@@ -53,46 +58,48 @@ const RARITY_META: Record<
   }
 > = {
   EXOTIC: {
-    dot_class: 'bg-rose-500',
-    label_class: 'text-rose-400',
-    slot_border: 'border-rose-400/50 hover:border-rose-300',
-    slot_bg: 'bg-gradient-to-br from-rose-500/20 via-slate-800/80 to-slate-900',
-    card_header: 'bg-gradient-to-br from-rose-600/35 via-purple-900/25 to-[#1a202c]',
-    pill_class: 'bg-rose-500/25 text-rose-200 border-rose-400/50',
+    dot_class: 'bg-[#e83030]',
+    label_class: 'text-[#ff5959]',
+    slot_border: 'border-[#e83030]/35',
+    slot_bg: 'bg-gradient-to-b from-[#e83030]/[0.05] to-[#e83030]/[0.18]',
+    card_header: 'bg-gradient-to-b from-[#e83030]/[0.18] to-[#111113]',
+    pill_class: 'bg-[#e83030]/15 text-[#ff7373] border-[#e83030]/40',
     haul_class: 'haul-gradient-exotic',
-    selected_ring: 'ring-2 ring-amber-400 border-amber-300 shadow-[0_0_20px_rgba(250,204,21,0.35)]',
+    selected_ring: 'ring-1 ring-white/80 border-white/60',
   },
   LEGENDARY: {
-    dot_class: 'bg-amber-400',
-    label_class: 'text-amber-400',
-    slot_border: 'border-amber-400/45 hover:border-amber-300',
-    slot_bg: 'bg-gradient-to-br from-amber-500/18 via-slate-800/80 to-slate-900',
-    card_header: 'bg-gradient-to-br from-amber-500/35 via-amber-900/20 to-[#1a202c]',
-    pill_class: 'bg-amber-500/25 text-amber-200 border-amber-400/50',
+    dot_class: 'bg-[#ffd500]',
+    label_class: 'text-[#ffd500]',
+    slot_border: 'border-[#ffd500]/35',
+    slot_bg: 'bg-gradient-to-b from-[#ffd500]/[0.04] to-[#ffd500]/[0.16]',
+    card_header: 'bg-gradient-to-b from-[#ffd500]/[0.16] to-[#111113]',
+    pill_class: 'bg-[#ffd500]/15 text-[#ffe14d] border-[#ffd500]/40',
     haul_class: 'haul-gradient-legendary',
-    selected_ring: 'ring-2 ring-amber-300 border-amber-300 shadow-[0_0_20px_rgba(251,191,36,0.35)]',
+    selected_ring: 'ring-1 ring-white/80 border-white/60',
   },
   EPIC: {
-    dot_class: 'bg-purple-400',
-    label_class: 'text-purple-400',
-    slot_border: 'border-purple-400/40 hover:border-purple-300',
-    slot_bg: 'bg-gradient-to-br from-purple-500/18 via-slate-800/80 to-slate-900',
-    card_header: 'bg-gradient-to-br from-purple-500/35 via-indigo-900/20 to-[#1a202c]',
-    pill_class: 'bg-purple-500/25 text-purple-200 border-purple-400/50',
+    dot_class: 'bg-[#e375ff]',
+    label_class: 'text-[#e375ff]',
+    slot_border: 'border-[#e375ff]/30',
+    slot_bg: 'bg-gradient-to-b from-[#e375ff]/[0.04] to-[#e375ff]/[0.15]',
+    card_header: 'bg-gradient-to-b from-[#e375ff]/[0.15] to-[#111113]',
+    pill_class: 'bg-[#e375ff]/15 text-[#eb9dff] border-[#e375ff]/40',
     haul_class: 'haul-gradient-epic',
-    selected_ring: 'ring-2 ring-purple-300 border-purple-300 shadow-[0_0_20px_rgba(192,132,252,0.35)]',
+    selected_ring: 'ring-1 ring-white/80 border-white/60',
   },
   UNCOMMON: {
-    dot_class: 'bg-emerald-400',
-    label_class: 'text-emerald-400',
-    slot_border: 'border-emerald-400/40 hover:border-emerald-300',
-    slot_bg: 'bg-gradient-to-br from-emerald-500/18 via-slate-800/80 to-slate-900',
-    card_header: 'bg-gradient-to-br from-emerald-500/30 via-teal-900/20 to-[#1a202c]',
-    pill_class: 'bg-emerald-500/25 text-emerald-200 border-emerald-400/50',
+    dot_class: 'bg-[#67f835]',
+    label_class: 'text-[#67f835]',
+    slot_border: 'border-[#67f835]/30',
+    slot_bg: 'bg-gradient-to-b from-[#67f835]/[0.04] to-[#67f835]/[0.14]',
+    card_header: 'bg-gradient-to-b from-[#67f835]/[0.14] to-[#111113]',
+    pill_class: 'bg-[#67f835]/15 text-[#8bff63] border-[#67f835]/35',
     haul_class: 'haul-gradient-uncommon',
-    selected_ring: 'ring-2 ring-emerald-300 border-emerald-300 shadow-[0_0_20px_rgba(52,211,153,0.35)]',
+    selected_ring: 'ring-1 ring-white/80 border-white/60',
   },
 };
+
+const plural_rules = new Intl.PluralRules('en-US');
 
 function format_compact_usd(amount: number): string {
   if (amount >= 1_000_000) {
@@ -105,9 +112,21 @@ function format_compact_usd(amount: number): string {
   return `$${amount}`;
 }
 
+function get_obtainment_badge_style(method_kind: KeyObtainmentGuide['method_kind']): string {
+  if (method_kind === 'green_safe_and_containers') {
+    return 'border-[#67f835]/35 bg-[#67f835]/10 text-[#8bff63]';
+  }
+  if (method_kind === 'containers_random') {
+    return 'border-emerald-400/35 bg-emerald-500/10 text-emerald-300';
+  }
+  if (method_kind === 'barter_lennys_motel') {
+    return 'border-amber-400/35 bg-amber-500/10 text-amber-200';
+  }
+  return 'border-sky-400/35 bg-sky-500/10 text-sky-200';
+}
+
 export function KeysVaultLootExplorer({
-  on_locate_on_map,
-  on_inspect_dossier,
+  on_open_map_focus,
 }: KeysVaultLootExplorerProps): React.ReactElement {
   const [vault, set_vault] = useState<VaultPayload | null>(null);
   const [search_text, set_search_text] = useState<string>('');
@@ -116,7 +135,8 @@ export function KeysVaultLootExplorer({
   const [sort_by, set_sort_by] = useState<'rarity' | 'net_haul'>('rarity');
   const [hovered_key_id, set_hovered_key_id] = useState<string | null>(null);
   const [pinned_key_id, set_pinned_key_id] = useState<string>('KEY-BANK-GOLD-VAULT');
-  const [show_info_popover, set_show_info_popover] = useState<boolean>(false);
+  const [active_tool_slug, set_active_tool_slug] = useState<string | null>(null);
+  const [show_all_obtainment_spots, set_show_all_obtainment_spots] = useState<boolean>(false);
 
   useEffect(() => {
     void fetch_keys_vault({
@@ -125,15 +145,14 @@ export function KeysVaultLootExplorer({
       area_name,
       sort_by,
     }).then((payload) => {
-      const typed = payload as VaultPayload;
-      set_vault(typed);
+      set_vault(payload as VaultPayload);
     });
   }, [search_text, active_category, area_name, sort_by]);
 
   if (!vault) {
     return (
-      <div className="rounded-xl border border-[var(--hud-border)] bg-[var(--hud-panel)] p-8 text-sm text-[var(--hud-text-secondary)]">
-        Loading 36-key vault catalog...
+      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-8 text-xs text-[var(--text-muted)]">
+        Loading keys...
       </div>
     );
   }
@@ -144,15 +163,18 @@ export function KeysVaultLootExplorer({
     vault.keys[0] ??
     null;
 
-  const is_hover_preview = Boolean(hovered_key_id && hovered_key_id !== pinned_key_id);
-
-  const filter_tabs: Array<{ id: 'all' | KeyVaultFilterCategory; label: string; count: number }> = [
-    { id: 'all', label: 'All', count: vault.counts.all },
-    { id: 'room', label: 'Room', count: vault.counts.room },
-    { id: 'safe', label: 'Safe', count: vault.counts.safe },
-    { id: 'keycard', label: 'Keycard', count: vault.counts.keycard },
-    { id: 'id_card', label: 'ID card', count: vault.counts.id_card },
-    { id: 'bank', label: 'Bank', count: vault.counts.bank },
+  const filter_tabs: Array<{
+    id: 'all' | KeyVaultFilterCategory;
+    label: string;
+    count: number;
+    icon_slug: string | null;
+  }> = [
+    { id: 'all', label: 'All', count: vault.counts.all, icon_slug: null },
+    { id: 'room', label: 'Room', count: vault.counts.room, icon_slug: 'room_key_13' },
+    { id: 'safe', label: 'Safe', count: vault.counts.safe, icon_slug: 'safe_key_1' },
+    { id: 'keycard', label: 'Keycard', count: vault.counts.keycard, icon_slug: 'vip_key_2' },
+    { id: 'id_card', label: 'ID card', count: vault.counts.id_card, icon_slug: 'vip_key_5' },
+    { id: 'bank', label: 'Bank', count: vault.counts.bank, icon_slug: 'drill_1' },
   ];
 
   const grouped_sections = RARITY_ORDER.map((rarity) => ({
@@ -161,373 +183,557 @@ export function KeysVaultLootExplorer({
   })).filter((group) => group.entries.length > 0);
 
   return (
-    <section className="flex flex-col gap-4">
-      {/* Main dark tactical HUD container */}
-      <div className="rounded-xl border border-[var(--hud-border)] bg-[var(--hud-panel)]/95 shadow-2xl backdrop-blur">
-        {/* Top bar matching reference HUD */}
-        <div className="relative flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hud-border)] px-5 py-3.5">
-          <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-amber-400/50 bg-amber-500/20 text-amber-300">
-              <KeyRound className="h-4 w-4" />
-            </span>
-            <h2 className="text-lg font-semibold tracking-tight text-white">Keys</h2>
-            <button
-              type="button"
-              onClick={() => set_show_info_popover((previous) => !previous)}
-              aria-label="About haul estimates and attribution"
-              className="cursor-pointer rounded-full p-1 text-[var(--hud-text-secondary)] hover:bg-white/10 hover:text-white"
-            >
-              <Info className="h-4 w-4" />
-            </button>
-          </div>
-          <span className="font-mono-code text-[11px] text-[var(--hud-text-secondary)]">
-            Hover to preview · Click to pin · Mini Drill = $18,000
-          </span>
+    <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-3.5">
+        <div className="flex items-center gap-2.5">
+          <KeyRound className="h-4 w-4 text-amber-300" />
+          <h2 className="text-lg font-semibold text-white">Keys Vault</h2>
+        </div>
+        <span className="font-mono-code text-[11px] text-[var(--text-muted)] tabular-nums">
+          Mini Drill = $18,000
+        </span>
+      </div>
 
-          {show_info_popover && (
-            <div className="absolute top-14 left-5 z-20 max-w-md rounded-lg border border-[var(--hud-border-strong)] bg-[#141923] p-3.5 text-xs text-slate-300 shadow-2xl">
-              <div className="font-semibold text-white">Data Provenance & Drill Math</div>
-              <p className="mt-1 leading-relaxed">
-                35 of 36 haul ranges match the reference clip (<span className="text-amber-300">COMMUNITY-REPORTED</span>);
-                all 36 key identities, rarities, descriptions, buy/sell values, and the{' '}
-                <span className="font-mono-code text-white">$18,000</span> Mini Drill cost are corroborated via{' '}
-                <a href="https://metaforge.app" target="_blank" rel="noreferrer" className="text-sky-400 underline">
-                  metaforge.app
-                </a>{' '}
-                public API. Slot <span className="font-mono-code">room-key-10</span> (Downtown North Convenience Store) was skipped in the video and stays honestly <span className="text-amber-300">unverified</span>.
-              </p>
+      <div className="flex flex-col gap-3 border-b border-[var(--border-subtle)] px-5 py-3.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="relative min-w-[220px] flex-1">
+            <Search className="pointer-events-none absolute top-2.5 left-3 h-3.5 w-3.5 text-[var(--text-muted)]" />
+            <input
+              type="search"
+              value={search_text}
+              onChange={(event) => set_search_text(event.target.value)}
+              placeholder="Search keys or buildings..."
+              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] py-2 pr-3 pl-9 text-xs text-white placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)]"
+            />
+          </label>
+          <select
+            value={area_name}
+            onChange={(event) => set_area_name(event.target.value)}
+            aria-label="Filter by area"
+            className="emil-press cursor-pointer rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-3 py-2 text-xs text-white"
+          >
+            <option value="ALL">All areas</option>
+            {vault.areas.map((area) => (
+              <option key={area} value={area}>
+                {area}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={() => set_sort_by((prev) => (prev === 'rarity' ? 'net_haul' : 'rarity'))}
+            className="emil-press inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] hover:text-white"
+          >
+            <ArrowUpDown className="h-3.5 w-3.5" />
+            {sort_by === 'rarity' ? 'Rarity order' : 'Highest net haul'}
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {filter_tabs.map((tab) => {
+            const is_selected = active_category === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => set_active_category(tab.id)}
+                className={`emil-press inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium ${
+                  is_selected
+                    ? 'bg-white/[0.1] text-white'
+                    : 'text-[var(--text-secondary)] hover:bg-white/[0.04] hover:text-white'
+                }`}
+              >
+                {tab.icon_slug ? (
+                  <MetaforgeItemImage
+                    icon_slug={tab.icon_slug}
+                    alt_text={tab.label}
+                    fallback_kind="key"
+                    className="h-4 w-4 shrink-0"
+                  />
+                ) : (
+                  <KeyRound className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+                )}
+                <span>{tab.label}</span>
+                <span className="font-mono-code text-[11px] text-[var(--text-muted)] tabular-nums">
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 p-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="space-y-5">
+          {sort_by === 'rarity' ? (
+            grouped_sections.map((section) => {
+              const meta = RARITY_META[section.rarity];
+              return (
+                <div key={section.rarity} className="space-y-2">
+                  <div className="flex items-center gap-2 text-[11px] font-semibold tracking-wider">
+                    <span className={`h-1.5 w-1.5 rounded-full ${meta.dot_class}`} />
+                    <span className={meta.label_class}>{section.rarity}</span>
+                    <span className="font-mono-code text-[var(--text-muted)] tabular-nums">
+                      {section.entries.length}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
+                    {section.entries.map((entry) => {
+                      const is_pinned = entry.key_slot_id === pinned_key_id;
+                      const is_hovered = entry.key_slot_id === hovered_key_id;
+                      return (
+                        <button
+                          key={entry.key_slot_id}
+                          type="button"
+                          onMouseEnter={() => set_hovered_key_id(entry.key_slot_id)}
+                          onMouseLeave={() => set_hovered_key_id(null)}
+                          onFocus={() => set_hovered_key_id(entry.key_slot_id)}
+                          onBlur={() => set_hovered_key_id(null)}
+                          onClick={() => set_pinned_key_id(entry.key_slot_id)}
+                          title={`${entry.building_name} — ${entry.room_label}`}
+                          aria-label={`${entry.building_name} ${entry.room_label} ${entry.type_badge}`}
+                          className={`emil-press relative flex aspect-square cursor-pointer flex-col items-center justify-center rounded-lg border p-2 ${meta.slot_bg} ${
+                            is_pinned || is_hovered ? meta.selected_ring : meta.slot_border
+                          }`}
+                        >
+                          <MetaforgeItemImage
+                            icon_slug={entry.icon_slug}
+                            alt_text={`${entry.building_name} ${entry.type_badge}`}
+                            fallback_kind="key"
+                            className="h-12 w-12"
+                          />
+                          {entry.usb_charges !== null && (
+                            <span className="absolute top-1 right-1 rounded bg-sky-500/20 px-1 font-mono-code text-[9px] font-medium text-sky-300 tabular-nums">
+                              +{entry.usb_charges}
+                            </span>
+                          )}
+                          {entry.key_slot_id === 'KEY-BANK-GOLD-VAULT' ||
+                          entry.key_slot_id === 'ITM-BANK-DRILL' ? (
+                            <span className="absolute bottom-1 left-1 rounded bg-rose-500/25 px-1 font-mono-code text-[8px] font-medium text-rose-200">
+                              DRILL
+                            </span>
+                          ) : entry.requirements.mini_drills_needed > 0 ? (
+                            <span
+                              title={`${entry.requirements.mini_drills_needed} Mini Drill${entry.requirements.mini_drills_needed === 1 ? '' : 's'} required`}
+                              className="absolute bottom-1 left-1 rounded bg-amber-500/25 px-1 font-mono-code text-[8px] font-medium text-amber-200 tabular-nums"
+                            >
+                              D×{entry.requirements.mini_drills_needed}
+                            </span>
+                          ) : null}
+                          {is_pinned && (
+                            <Pin className="absolute top-1 left-1 h-2.5 w-2.5 text-white/80" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })
+          ) : (
+            <div className="space-y-2">
+              <div className="text-xs font-medium text-[var(--text-secondary)] tabular-nums">
+                Highest net haul ({vault.keys.length})
+              </div>
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
+                {vault.keys.map((entry) => {
+                  const meta = RARITY_META[entry.rarity];
+                  const is_pinned = entry.key_slot_id === pinned_key_id;
+                  return (
+                    <button
+                      key={entry.key_slot_id}
+                      type="button"
+                      onMouseEnter={() => set_hovered_key_id(entry.key_slot_id)}
+                      onMouseLeave={() => set_hovered_key_id(null)}
+                      onClick={() => set_pinned_key_id(entry.key_slot_id)}
+                      title={`${entry.building_name} — ${entry.room_label}`}
+                      className={`emil-press relative flex aspect-square cursor-pointer flex-col items-center justify-center rounded-lg border p-2 ${meta.slot_bg} ${
+                        is_pinned ? meta.selected_ring : meta.slot_border
+                      }`}
+                    >
+                      <MetaforgeItemImage
+                        icon_slug={entry.icon_slug}
+                        alt_text={`${entry.building_name} ${entry.type_badge}`}
+                        fallback_kind="key"
+                        className="h-11 w-11"
+                      />
+                      <span className="mt-0.5 font-mono-code text-[9px] text-white tabular-nums">
+                        {entry.net_haul_max_usd !== null
+                          ? format_compact_usd(entry.net_haul_max_usd)
+                          : '—'}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {vault.keys.length === 0 && (
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-8 text-center text-xs text-[var(--text-muted)]">
+              No keys match your filter.
             </div>
           )}
         </div>
 
-        {/* Search + Area + Sort controls */}
-        <div className="flex flex-col gap-3 border-b border-[var(--hud-border)] px-5 py-3.5">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <label className="relative min-w-[220px] flex-1">
-              <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-[var(--hud-text-secondary)]" />
-              <input
-                type="search"
-                value={search_text}
-                onChange={(event) => set_search_text(event.target.value)}
-                placeholder="Search keys or places"
-                className="w-full rounded-lg border border-[var(--hud-border)] bg-[var(--hud-inset)] py-2 pr-3 pl-9 text-sm text-white placeholder:text-slate-500"
-              />
-            </label>
-            <select
-              value={area_name}
-              onChange={(event) => set_area_name(event.target.value)}
-              aria-label="Filter by area"
-              className="rounded-lg border border-[var(--hud-border)] bg-[var(--hud-inset)] px-3 py-2 text-sm text-white"
-            >
-              <option value="ALL">All areas</option>
-              {vault.areas.map((area) => (
-                <option key={area} value={area}>
-                  {area}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              onClick={() => set_sort_by((prev) => (prev === 'rarity' ? 'net_haul' : 'rarity'))}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--hud-border)] bg-[var(--hud-inset)] px-3 py-2 text-xs font-medium text-slate-200 hover:border-amber-400/50"
-            >
-              <ArrowUpDown className="h-3.5 w-3.5 text-amber-300" />
-              {sort_by === 'rarity' ? 'Rarity order' : 'Highest net haul'}
-            </button>
-          </div>
-
-          {/* Inline Category Filter Tabs */}
-          <div className="flex flex-wrap items-center gap-1.5 text-sm">
-            {filter_tabs.map((tab) => {
-              const is_selected = active_category === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => set_active_category(tab.id)}
-                  className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                    is_selected
-                      ? 'bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/50'
-                      : 'text-[var(--hud-text-secondary)] hover:bg-white/5 hover:text-white'
-                  }`}
-                >
-                  {tab.label}{' '}
-                  <span className="ml-0.5 font-mono-code text-[11px] opacity-80">{tab.count}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Two-column split: 6-col rarity grid left + sticky live haul popover right */}
-        <div className="grid grid-cols-1 gap-5 p-5 xl:grid-cols-[minmax(0,1fr)_390px]">
-          {/* Left: Rarity-grouped square slot grid */}
-          <div className="space-y-5">
-            {sort_by === 'rarity' ? (
-              grouped_sections.map((section) => {
-                const meta = RARITY_META[section.rarity];
-                return (
-                  <div key={section.rarity} className="space-y-2.5">
-                    <div className="flex items-center gap-2 text-xs font-semibold tracking-wider">
-                      <span className={`h-2 w-2 rounded-full ${meta.dot_class}`} />
-                      <span className={meta.label_class}>{section.rarity}</span>
-                      <span className="font-mono-code text-[var(--hud-text-secondary)]">
-                        {section.entries.length}
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-6">
-                      {section.entries.map((entry) => {
-                        const is_pinned = entry.key_slot_id === pinned_key_id;
-                        const is_hovered = entry.key_slot_id === hovered_key_id;
-                        return (
-                          <button
-                            key={entry.key_slot_id}
-                            type="button"
-                            onMouseEnter={() => set_hovered_key_id(entry.key_slot_id)}
-                            onMouseLeave={() => set_hovered_key_id(null)}
-                            onFocus={() => set_hovered_key_id(entry.key_slot_id)}
-                            onBlur={() => set_hovered_key_id(null)}
-                            onClick={() => set_pinned_key_id(entry.key_slot_id)}
-                            title={`${entry.building_name} — ${entry.room_label} (${entry.area_name})`}
-                            aria-label={`${entry.building_name} ${entry.room_label} ${entry.type_badge}`}
-                            className={`group relative flex aspect-square cursor-pointer flex-col items-center justify-center rounded-lg border p-2 transition-all ${meta.slot_bg} ${
-                              is_pinned || is_hovered ? meta.selected_ring : meta.slot_border
-                            }`}
-                          >
-                            <MetaforgeItemImage
-                              icon_slug={entry.icon_slug}
-                              alt_text={`${entry.building_name} ${entry.type_badge}`}
-                              fallback_kind="key"
-                              className="h-12 w-12 transition-transform group-hover:scale-105"
-                            />
-                            {entry.usb_charges !== null && (
-                              <span className="absolute top-1 right-1 rounded bg-sky-500/25 px-1 py-0.2 font-mono-code text-[8px] font-semibold text-sky-300 ring-1 ring-sky-400/40">
-                                +{entry.usb_charges}
-                              </span>
-                            )}
-                            {entry.haul_status === 'unverified' && (
-                              <span className="absolute bottom-1 right-1 h-2 w-2 rounded-full bg-amber-400" />
-                            )}
-                            {is_pinned && (
-                              <span className="absolute top-1 left-1 text-amber-300">
-                                <Pin className="h-2.5 w-2.5" />
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })
-            ) : (
-              <div className="space-y-2.5">
-                <div className="text-xs font-semibold text-amber-300">
-                  Sorted by highest net haul ({vault.keys.length})
-                </div>
-                <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-6">
-                  {vault.keys.map((entry) => {
-                    const meta = RARITY_META[entry.rarity];
-                    const is_pinned = entry.key_slot_id === pinned_key_id;
-                    return (
-                      <button
-                        key={entry.key_slot_id}
-                        type="button"
-                        onMouseEnter={() => set_hovered_key_id(entry.key_slot_id)}
-                        onMouseLeave={() => set_hovered_key_id(null)}
-                        onClick={() => set_pinned_key_id(entry.key_slot_id)}
-                        title={`${entry.building_name} — ${entry.room_label}`}
-                        className={`relative flex aspect-square cursor-pointer flex-col items-center justify-center rounded-lg border p-2 ${meta.slot_bg} ${
-                          is_pinned ? meta.selected_ring : meta.slot_border
-                        }`}
-                      >
-                        <MetaforgeItemImage
-                          icon_slug={entry.icon_slug}
-                          alt_text={`${entry.building_name} ${entry.type_badge}`}
-                          fallback_kind="key"
-                          className="h-11 w-11"
-                        />
-                        <span className="mt-0.5 font-mono-code text-[9px] text-slate-200">
-                          {entry.net_haul_max_usd !== null
-                            ? format_compact_usd(entry.net_haul_max_usd)
-                            : 'N/A'}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {vault.keys.length === 0 && (
-              <div className="rounded-lg border border-[var(--hud-border)] bg-[var(--hud-inset)] p-8 text-center text-sm text-[var(--hud-text-secondary)]">
-                No keys match your search/area filter. Clear filters to view all 36 keys.
-              </div>
-            )}
-          </div>
-
-          {/* Right: Sticky Live Loot-Value Popover Card */}
-          <div className="xl:sticky xl:top-20 xl:self-start">
-            {displayed_key && (() => {
+        <div className="xl:sticky xl:top-20 xl:self-start">
+          {displayed_key &&
+            (() => {
               const meta = RARITY_META[displayed_key.rarity];
+              const drill_noun =
+                plural_rules.select(displayed_key.requirements.mini_drills_needed) === 'one'
+                  ? 'Mini Drill'
+                  : 'Mini Drills';
               return (
-                <div className="overflow-hidden rounded-xl border border-[var(--hud-border-strong)] bg-[#1a202c] shadow-2xl">
-                  {/* Gradient Header */}
-                  <div className={`flex items-start gap-4 border-b border-[var(--hud-border)] p-4 ${meta.card_header}`}>
-                    <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-black/25 p-1.5">
+                <div className="overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--surface-inset)]">
+                  <div className={`flex items-start gap-3.5 border-b border-[var(--border-subtle)] p-4 ${meta.card_header}`}>
+                    <div className="flex h-[74px] w-[74px] shrink-0 items-center justify-center rounded-lg border border-white/10 bg-black/30 p-1.5">
                       <MetaforgeItemImage
                         icon_slug={displayed_key.icon_slug}
                         alt_text={`${displayed_key.building_name} ${displayed_key.type_badge}`}
                         fallback_kind="key"
-                        className="h-16 w-16"
+                        className="h-14 w-14"
                       />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono-code text-[10px] font-semibold text-slate-200">
+                        <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono-code text-[10px] font-medium text-white">
                           {displayed_key.type_badge}
                         </span>
-                        <span className={`rounded border px-1.5 py-0.5 font-mono-code text-[10px] font-semibold ${meta.pill_class}`}>
+                        <span className={`rounded border px-1.5 py-0.5 font-mono-code text-[10px] font-medium ${meta.pill_class}`}>
                           {displayed_key.rarity}
                         </span>
                         {displayed_key.usb_charges !== null && (
-                          <span className="rounded border border-sky-400/50 bg-sky-500/20 px-1.5 py-0.5 font-mono-code text-[10px] font-semibold text-sky-300">
+                          <span className="rounded border border-sky-400/40 bg-sky-500/15 px-1.5 py-0.5 font-mono-code text-[10px] font-medium text-sky-300 tabular-nums">
                             USB+{displayed_key.usb_charges}
                           </span>
                         )}
                       </div>
 
-                      <h3 className="mt-2 text-xl font-bold leading-tight text-white">
+                      <h3 className="mt-2 text-lg font-semibold leading-tight text-white">
                         {displayed_key.building_name}
                       </h3>
-                      <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-300">
-                        <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                      <div className="mt-1 flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+                        <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
                         <span>
                           {displayed_key.room_label}, {displayed_key.area_name}
-                          {displayed_key.area_name === 'Parkside' ? ' / Palmside*' : ''}
                         </span>
-                      </div>
-                      <div className="mt-2 flex items-center gap-1.5 text-[10px] font-mono-code text-slate-400">
-                        <Pin className="h-3 w-3" />
-                        {is_hover_preview ? 'Hover preview (click slot to pin)' : 'Pinned selection'}
                       </div>
                     </div>
                   </div>
 
-                  {/* Recessed Haul Value Box */}
-                  <div className="space-y-4 p-4">
-                    <div className="rounded-lg border border-[var(--hud-border)] bg-[var(--hud-inset)] p-3.5">
+                  <div className="space-y-3.5 p-4">
+                    <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-3.5">
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="inline-flex items-center gap-1.5 text-slate-300">
-                          <TrendingUp className="h-3.5 w-3.5 text-slate-400" />
+                        <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
+                          <TrendingUp className="h-3.5 w-3.5 text-[var(--text-muted)]" />
                           {displayed_key.haul_label}
                         </span>
-                        <span className="rounded border border-white/15 bg-white/5 px-2 py-0.5 font-mono-code text-[10px] text-slate-300">
+                        <span className="rounded border border-white/[0.08] px-2 py-0.5 font-mono-code text-[10px] text-[var(--text-muted)]">
                           {displayed_key.haul_status}
                         </span>
                       </div>
 
                       {displayed_key.haul_min_usd !== null && displayed_key.haul_max_usd !== null ? (
                         <>
-                          <div className={`mt-2 text-3xl font-extrabold tracking-tight font-display ${meta.haul_class}`}>
+                          <div className={`mt-2 text-2xl font-bold tracking-tight tabular-nums ${meta.haul_class}`}>
                             {format_compact_usd(displayed_key.haul_min_usd)} –{' '}
                             {format_compact_usd(displayed_key.haul_max_usd)}
                           </div>
                           {displayed_key.mini_drills_required > 0 &&
                             displayed_key.net_haul_min_usd !== null &&
                             displayed_key.net_haul_max_usd !== null && (
-                              <div className="mt-1.5 text-xs text-slate-300">
-                                <span className="font-mono-code font-semibold text-white">
+                              <div className="mt-1 text-xs text-[var(--text-secondary)] tabular-nums">
+                                <span className="font-mono-code font-medium text-white">
                                   {format_compact_usd(displayed_key.net_haul_min_usd)} –{' '}
                                   {format_compact_usd(displayed_key.net_haul_max_usd)}
                                 </span>{' '}
-                                after {displayed_key.mini_drills_required} Mini Drill
-                                {displayed_key.mini_drills_required > 1 ? 's' : ''} (
+                                net after {displayed_key.mini_drills_required} {drill_noun} (
                                 {format_compact_usd(displayed_key.mini_drills_required * 18000)})
                               </div>
                             )}
                         </>
                       ) : (
-                        <div className="mt-2 flex items-start gap-2 rounded border border-amber-400/30 bg-amber-500/10 p-2.5 text-xs text-amber-200">
-                          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                          <span>
-                            Unverified haul — cursor skipped this slot in reference video. Kept explicitly <code className="font-mono-code">null</code> (no guess).
-                          </span>
+                        <div className="mt-2 text-sm font-medium text-[var(--text-muted)]">
+                          Haul unverified
                         </div>
                       )}
                     </div>
 
-                    {/* Vendor MetaForge Metadata */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--hud-border)] bg-white/[0.03] px-3 py-2 text-xs text-slate-300">
+                    <div className="space-y-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-3.5">
+                      <div className="flex items-center gap-1.5 text-[11px] font-medium text-white">
+                        <Wrench className="h-3.5 w-3.5 text-amber-300" />
+                        Requirements &amp; what to bring
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5 text-[10px] font-medium tabular-nums">
+                        {displayed_key.requirements.requires_bank_drill && (
+                          <span className="rounded border border-rose-500/35 bg-rose-500/15 px-2 py-0.5 text-rose-200">
+                            Bank Drill required
+                          </span>
+                        )}
+                        {displayed_key.requirements.mini_drills_needed > 0 && (
+                          <span className="rounded border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-amber-200">
+                            {displayed_key.requirements.mini_drills_needed} {drill_noun} (
+                            {format_compact_usd(displayed_key.requirements.mini_drills_cost_usd)})
+                          </span>
+                        )}
+                        {!displayed_key.requirements.requires_bank_drill &&
+                          displayed_key.requirements.mini_drills_needed === 0 && (
+                            <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-emerald-300">
+                              No drills needed
+                            </span>
+                          )}
+                        {displayed_key.requirements.usb_charges_needed !== null && (
+                          <span className="rounded border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-sky-300">
+                            USB+{displayed_key.requirements.usb_charges_needed}
+                          </span>
+                        )}
+                        {displayed_key.requirements.security_cameras > 0 && (
+                          <span className="inline-flex items-center gap-1 rounded border border-white/[0.08] bg-white/[0.03] px-2 py-0.5 text-[var(--text-secondary)]">
+                            <Camera className="h-3 w-3 text-[var(--text-muted)]" />
+                            {displayed_key.requirements.security_cameras}{' '}
+                            {plural_rules.select(displayed_key.requirements.security_cameras) === 'one'
+                              ? 'cam'
+                              : 'cams'}
+                          </span>
+                        )}
+                        {displayed_key.requirements.security_alarms > 0 && (
+                          <span className="inline-flex items-center gap-1 rounded border border-white/[0.08] bg-white/[0.03] px-2 py-0.5 text-[var(--text-secondary)]">
+                            <Bell className="h-3 w-3 text-[var(--text-muted)]" />
+                            {displayed_key.requirements.security_alarms}{' '}
+                            {plural_rules.select(displayed_key.requirements.security_alarms) === 'one'
+                              ? 'panel'
+                              : 'panels'}
+                          </span>
+                        )}
+                      </div>
+
+                      {displayed_key.requirements.tools_to_bring.length > 0 && (
+                        <div className="space-y-1.5">
+                          {displayed_key.requirements.tools_to_bring.map((tool_item) => (
+                            <button
+                              key={`${tool_item.slug}-${tool_item.role}`}
+                              type="button"
+                              onClick={() => set_active_tool_slug(tool_item.slug)}
+                              className="emil-card-hover flex w-full cursor-pointer items-center gap-2.5 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-2 text-left"
+                            >
+                              <MetaforgeItemImage
+                                icon_slug={tool_item.icon}
+                                alt_text={tool_item.name}
+                                className="h-8 w-8 shrink-0"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
+                                  <span className="font-medium text-white tabular-nums">
+                                    {tool_item.quantity}× {tool_item.name}
+                                  </span>
+                                  <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[9px] text-[var(--text-secondary)] tabular-nums">
+                                    {tool_item.role === 'required_tool'
+                                      ? 'Required'
+                                      : tool_item.role === 'building_tool'
+                                        ? 'Building tool'
+                                        : 'Optional'}
+                                    {tool_item.total_buy_usd !== null
+                                      ? ` · $${tool_item.total_buy_usd.toLocaleString()}`
+                                      : ''}
+                                  </span>
+                                </div>
+                                <p className="mt-0.5 line-clamp-2 text-[10px] text-[var(--text-muted)]">
+                                  {tool_item.usage_note}
+                                </p>
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="space-y-1 border-t border-[var(--border-subtle)] pt-2 text-[11px]">
+                        <div className="text-[var(--text-muted)]">
+                          How to use:{' '}
+                          <span className="text-zinc-200">
+                            {displayed_key.requirements.how_to_use}
+                          </span>
+                        </div>
+                        {displayed_key.requirements.barter_items.length > 0 && (
+                          <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                            {displayed_key.requirements.barter_items.map((barter_part) => (
+                              <button
+                                key={barter_part.slug}
+                                type="button"
+                                onClick={() => set_active_tool_slug(barter_part.slug)}
+                                className="emil-press inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2 py-1 text-[10px] text-white tabular-nums hover:border-[var(--border-strong)]"
+                              >
+                                <MetaforgeItemImage
+                                  icon_slug={barter_part.icon}
+                                  alt_text={barter_part.name}
+                                  className="h-4 w-4 shrink-0"
+                                />
+                                {barter_part.quantity}× {barter_part.name}
+                              </button>
+                            ))}
+                            {displayed_key.requirements.barter_cash_usd > 0 && (
+                              <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2 py-1 font-mono-code text-[10px] text-emerald-400 tabular-nums">
+                                +${displayed_key.requirements.barter_cash_usd.toLocaleString()}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="space-y-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-white">
+                          <Compass className="h-3.5 w-3.5 text-[#8bff63]" />
+                          Where to obtain this key
+                        </span>
+                        <span
+                          className={`rounded border px-2 py-0.5 text-[10px] font-medium ${get_obtainment_badge_style(displayed_key.requirements.obtainment.method_kind)}`}
+                        >
+                          {displayed_key.requirements.obtainment.badge_label}
+                        </span>
+                      </div>
+
+                      <p className="prose-measure text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                        {displayed_key.requirements.obtainment.summary}
+                      </p>
+
+                      <div className="space-y-1">
+                        {(show_all_obtainment_spots
+                          ? displayed_key.requirements.obtainment.possible_locations
+                          : displayed_key.requirements.obtainment.possible_locations.slice(0, 6)
+                        ).map((location_entry, loc_index) => (
+                          <button
+                            key={`${location_entry.map_id}-${location_entry.heist_slug ?? loc_index}`}
+                            type="button"
+                            onClick={() =>
+                              on_open_map_focus({
+                                map_id: location_entry.map_id,
+                                heist_slug: location_entry.heist_slug,
+                                key_slot_id: displayed_key.key_slot_id,
+                                mode: location_entry.heist_slug
+                                  ? 'target_building'
+                                  : 'key_obtainment',
+                              })
+                            }
+                            className="emil-card-hover flex w-full cursor-pointer items-center justify-between gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2.5 py-1.5 text-left text-[11px]"
+                          >
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5 font-medium text-white">
+                                <span className="truncate">{location_entry.location_name}</span>
+                                {location_entry.safe_key_slug !== null && (
+                                  <span className="shrink-0 rounded border border-[#67f835]/35 bg-[#67f835]/10 px-1 py-0.5 font-mono-code text-[8px] font-semibold text-[#8bff63]">
+                                    GREEN SAFE
+                                  </span>
+                                )}
+                              </div>
+                              <div className="truncate text-[10px] text-[var(--text-muted)]">
+                                {location_entry.reason}
+                              </div>
+                            </div>
+                            <span className="shrink-0 font-mono-code text-[10px] text-[var(--text-secondary)]">
+                              Map →
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+
+                      {displayed_key.requirements.obtainment.possible_locations.length > 6 && (
+                        <button
+                          type="button"
+                          onClick={() => set_show_all_obtainment_spots((prev) => !prev)}
+                          className="emil-press inline-flex w-full cursor-pointer items-center justify-center gap-1 rounded-md border border-[var(--border-subtle)] py-1 text-[10px] font-medium text-[var(--text-secondary)] hover:text-white"
+                        >
+                          <ChevronDown
+                            className={`h-3.5 w-3.5 ${show_all_obtainment_spots ? 'rotate-180' : ''}`}
+                          />
+                          {show_all_obtainment_spots
+                            ? 'Show fewer locations'
+                            : `Show all ${displayed_key.requirements.obtainment.possible_locations.length} possible locations`}
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-panel)] px-3 py-2 text-xs text-[var(--text-secondary)] tabular-nums">
                       <span>
-                        Vendor sell:{' '}
-                        <strong className="font-mono-code text-white">
+                        Sell:{' '}
+                        <strong className="font-mono-code font-medium text-emerald-400">
                           {displayed_key.vendor_sell_usd !== null
                             ? `$${displayed_key.vendor_sell_usd.toLocaleString()}`
-                            : 'unknown'}
+                            : '—'}
                         </strong>
                       </span>
                       {displayed_key.vendor_buy_usd !== null && (
                         <span>
                           Buy:{' '}
-                          <strong className="font-mono-code text-amber-300">
+                          <strong className="font-mono-code font-medium text-white">
                             ${displayed_key.vendor_buy_usd.toLocaleString()}
                           </strong>
                         </span>
                       )}
-                      <span className="font-mono-code text-[10px] text-slate-400">
-                        {displayed_key.metaforge_slug}
-                      </span>
                     </div>
 
-                    {/* INSIDE & Prep */}
-                    <div className="space-y-2 border-t border-[var(--hud-border)] pt-3">
-                      <div className="text-[11px] font-semibold tracking-wider text-slate-400">
-                        INSIDE &amp; VERIFIED PREP
-                      </div>
-                      <p className="text-xs italic text-slate-300">
-                        &ldquo;{displayed_key.in_game_description}&rdquo;
+                    <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-3">
+                      <div className="text-[11px] font-medium text-[var(--text-muted)]">Inside</div>
+                      <p className="prose-measure text-xs text-zinc-300">
+                        {displayed_key.in_game_description}
                       </p>
-                      <ul className="space-y-1 text-xs text-slate-300">
+                      <ul className="space-y-1 text-xs text-[var(--text-secondary)]">
                         {displayed_key.inside_verified_notes.map((note, idx) => (
                           <li key={idx} className="flex gap-2">
-                            <span className="text-sky-400">•</span>
+                            <span className="text-[var(--text-muted)]">·</span>
                             <span>{note}</span>
                           </li>
                         ))}
                       </ul>
-                      <div className="rounded border border-white/10 bg-black/20 px-2.5 py-1.5 text-[11px] text-slate-400">
-                        <strong className="text-slate-300">Unknown:</strong> {displayed_key.unknown_details}
-                      </div>
                     </div>
 
-                    {/* 1-Click Actions (User A4) */}
-                    <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       <button
                         type="button"
-                        onClick={() => on_locate_on_map(displayed_key.building_entity_id)}
-                        className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-amber-400"
+                        onClick={() =>
+                          on_open_map_focus({
+                            map_id: displayed_key.requirements.obtainment.recommended_map_id,
+                            heist_slug: displayed_key.requirements.obtainment.target_heist_slug,
+                            key_slot_id: displayed_key.key_slot_id,
+                            mode: 'key_obtainment',
+                          })
+                        }
+                        className="emil-press inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#67f835] px-3 py-2 text-xs font-semibold text-zinc-950 hover:bg-[#84ff59]"
                       >
-                        <MapPin className="h-3.5 w-3.5" />
-                        Locate on map
+                        <Compass className="h-3.5 w-3.5" />
+                        Show obtainment on Map
                       </button>
                       <button
                         type="button"
-                        onClick={() => on_inspect_dossier(displayed_key.key_slot_id)}
-                        className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--hud-border-strong)] bg-white/5 px-3 py-2 text-xs font-semibold text-white hover:bg-white/10"
+                        onClick={() =>
+                          on_open_map_focus({
+                            map_id: 'looty-bay',
+                            heist_slug: displayed_key.requirements.obtainment.target_heist_slug,
+                            key_slot_id: displayed_key.key_slot_id,
+                            mode: 'target_building',
+                          })
+                        }
+                        className="emil-press inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-white/25 bg-white/[0.08] px-3 py-2 text-xs font-semibold text-white hover:bg-white/[0.14]"
                       >
-                        <FileSearch className="h-3.5 w-3.5" />
-                        Provenance dossier
+                        <Crosshair className="h-3.5 w-3.5" />
+                        Target lock on Map
                       </button>
                     </div>
                   </div>
                 </div>
               );
             })()}
-          </div>
         </div>
       </div>
+
+      <MetaforgeItemDetailDrawer
+        item_slug={active_tool_slug}
+        on_close={() => set_active_tool_slug(null)}
+        on_select_item_slug={set_active_tool_slug}
+      />
     </section>
   );
 }
