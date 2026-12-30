@@ -4,6 +4,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import {
+  calculate_shipment_plan_totals,
   calculate_weapon_knockdown_table,
   get_database_overview_metrics,
   get_entity_dossier_by_id,
@@ -13,6 +14,7 @@ import {
   get_metaforge_reference_bundle,
   search_all_entities,
   search_metaforge_item_catalog,
+  toggle_shipment_plan_node,
 } from '../backend/src/knowledge_database_service.ts';
 import { validate_community_submission_payload } from '../backend/src/community_submission_validator.ts';
 import {
@@ -310,4 +312,36 @@ test('All 36 keys resolve target heists and accurate obtainment guides (zero fab
   const gas_key_detail = get_metaforge_item_detail(snapshot, 'room-key-6');
   assert.ok(gas_key_detail?.key_obtainment);
   assert.equal(gas_key_detail.key_obtainment.method_kind, 'green_safe_and_containers');
+});
+
+test('Shipments plan calculator matches exact MetaForge totals and cascade unlock/lock', () => {
+  const nodes = snapshot.metaforge_reference.shipments.nodes;
+
+  const empty_totals = calculate_shipment_plan_totals([], nodes);
+  assert.equal(empty_totals.shipment_count, 0);
+  assert.equal(empty_totals.all_tree_research_usd, 36_372_000);
+
+  const after_rc556 = toggle_shipment_plan_node([], 'rc556_m1', nodes);
+  assert.deepEqual(after_rc556, ['kl545_m1', 'rc556_m1']);
+  const rc_totals = calculate_shipment_plan_totals(after_rc556, nodes);
+  assert.equal(rc_totals.shipment_count, 2);
+  assert.equal(rc_totals.research_cash_usd, 225_000);
+  assert.equal(rc_totals.max_settlement_level, 2);
+  assert.equal(rc_totals.max_jail_years, 0);
+  assert.equal(rc_totals.endpoint_buy_cash_usd, 32_000);
+  assert.equal(rc_totals.grand_total_usd, 257_000);
+
+  const after_reaper = toggle_shipment_plan_node(after_rc556, 'srreaper_m1', nodes);
+  assert.deepEqual(after_reaper, ['kl545_m1', 'rc556_m1', 'srreaper_m1']);
+  const reaper_totals = calculate_shipment_plan_totals(after_reaper, nodes);
+  assert.equal(reaper_totals.shipment_count, 3);
+  assert.equal(reaper_totals.research_cash_usd, 625_000);
+  assert.equal(reaper_totals.max_settlement_level, 3);
+  assert.equal(reaper_totals.endpoint_buy_cash_usd, 120_000);
+  assert.equal(reaper_totals.grand_total_usd, 745_000);
+
+  const after_lock_rc556 = toggle_shipment_plan_node(after_reaper, 'rc556_m1', nodes);
+  assert.deepEqual(after_lock_rc556, ['kl545_m1']);
+  const remaining_totals = calculate_shipment_plan_totals(after_lock_rc556, nodes);
+  assert.equal(remaining_totals.research_cash_usd, 25_000);
 });

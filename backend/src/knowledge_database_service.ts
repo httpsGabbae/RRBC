@@ -1182,3 +1182,146 @@ export function get_metaforge_item_detail(snapshot: NormalizedDatabaseSnapshot, 
 export function get_metaforge_reference_bundle(snapshot: NormalizedDatabaseSnapshot) {
   return snapshot.metaforge_reference;
 }
+
+export interface ShipmentPlanTotals {
+  ordered_nodes: MetaforgeShipmentNode[];
+  shipment_count: number;
+  research_cash_usd: number;
+  max_settlement_level: number | null;
+  max_jail_years: number;
+  endpoint_buy_cash_usd: number;
+  grand_total_usd: number;
+  all_tree_research_usd: number;
+}
+
+function sort_shipment_nodes_topologically(
+  target_id_set: Set<string>,
+  node_by_id: Map<string, MetaforgeShipmentNode>
+): MetaforgeShipmentNode[] {
+  const ordered: MetaforgeShipmentNode[] = [];
+  const visited = new Set<string>();
+
+  const visit = (node_id: string) => {
+    if (visited.has(node_id) || !target_id_set.has(node_id)) return;
+    visited.add(node_id);
+    const node = node_by_id.get(node_id);
+    if (!node) return;
+    for (const req_id of node.requires) {
+      visit(req_id);
+    }
+    ordered.push(node);
+  };
+
+  for (const node_id of target_id_set) {
+    visit(node_id);
+  }
+  return ordered;
+}
+
+export function toggle_shipment_plan_node(
+  current_plan_ids: string[],
+  target_node_id: string,
+  all_nodes: MetaforgeShipmentNode[]
+): string[] {
+  const node_by_id = new Map(all_nodes.map((node) => [node.id, node]));
+  if (!node_by_id.has(target_node_id)) {
+    return current_plan_ids;
+  }
+
+  const next_plan_set = new Set(current_plan_ids.filter((id) => node_by_id.has(id)));
+
+  if (next_plan_set.has(target_node_id)) {
+    const removal_queue: string[] = [target_node_id];
+    const children_by_id = new Map<string, string[]>();
+    for (const node of all_nodes) {
+      for (const req_id of node.requires) {
+        const list = children_by_id.get(req_id) ?? [];
+        list.push(node.id);
+        children_by_id.set(req_id, list);
+      }
+    }
+    while (removal_queue.length > 0) {
+      const current_id = removal_queue.shift() as string;
+      if (!next_plan_set.delete(current_id)) continue;
+      const direct_children = children_by_id.get(current_id) ?? [];
+      for (const child_id of direct_children) {
+        if (next_plan_set.has(child_id)) {
+          removal_queue.push(child_id);
+        }
+      }
+      const current_node = node_by_id.get(current_id);
+      if (current_node) {
+        for (const unlock_id of current_node.unlocks) {
+          if (next_plan_set.has(unlock_id)) {
+            removal_queue.push(unlock_id);
+          }
+        }
+      }
+    }
+  } else {
+    const add_ancestors = (node_id: string) => {
+      if (next_plan_set.has(node_id)) return;
+      const node = node_by_id.get(node_id);
+      if (!node) return;
+      for (const req_id of node.requires) {
+        add_ancestors(req_id);
+      }
+      next_plan_set.add(node_id);
+    };
+    add_ancestors(target_node_id);
+  }
+
+  return sort_shipment_nodes_topologically(next_plan_set, node_by_id).map((node) => node.id);
+}
+
+export function calculate_shipment_plan_totals(
+  plan_ids: string[],
+  all_nodes: MetaforgeShipmentNode[]
+): ShipmentPlanTotals {
+  const node_by_id = new Map(all_nodes.map((node) => [node.id, node]));
+  const plan_id_set = new Set(plan_ids.filter((id) => node_by_id.has(id)));
+  const ordered_nodes = sort_shipment_nodes_topologically(plan_id_set, node_by_id);
+
+  let all_tree_research_usd = 0;
+  for (const node of all_nodes) {
+    all_tree_research_usd += node.cost ?? 0;
+  }
+
+  let research_cash_usd = 0;
+  let max_settlement_level = 0;
+  let max_jail_years = 0;
+
+  const has_unlocked_dependent = new Set<string>();
+  for (const node of ordered_nodes) {
+    research_cash_usd += node.cost ?? 0;
+    if (node.tier !== null && node.tier > max_settlement_level) {
+      max_settlement_level = node.tier;
+    }
+    if (node.years > max_jail_years) {
+      max_jail_years = node.years;
+    }
+    for (const req_id of node.requires) {
+      if (plan_id_set.has(req_id)) {
+        has_unlocked_dependent.add(req_id);
+      }
+    }
+  }
+
+  let endpoint_buy_cash_usd = 0;
+  for (const node of ordered_nodes) {
+    if (!has_unlocked_dependent.has(node.id)) {
+      endpoint_buy_cash_usd += node.buy ?? 0;
+    }
+  }
+
+  return {
+    ordered_nodes,
+    shipment_count: ordered_nodes.length,
+    research_cash_usd,
+    max_settlement_level: max_settlement_level > 0 ? max_settlement_level : null,
+    max_jail_years,
+    endpoint_buy_cash_usd,
+    grand_total_usd: research_cash_usd + endpoint_buy_cash_usd,
+    all_tree_research_usd,
+  };
+}
