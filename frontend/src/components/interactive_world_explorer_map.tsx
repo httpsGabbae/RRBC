@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Map as MapIcon, ChevronDown } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import type { MetaforgeReferenceBundle } from '../../../backend/src/knowledge_database_types.ts';
 import type { MapNavigationFocusRequest } from '../app_shell.tsx';
 import { fetch_metaforge_reference_bundle } from '../services/companion_api_client.ts';
@@ -25,19 +25,6 @@ export function InteractiveWorldExplorerMap({
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-4">
-        <div className="flex items-center gap-2.5">
-          <MapIcon className="h-4 w-4 text-[var(--text-secondary)]" />
-          <div>
-            <h2 className="text-lg font-semibold text-white">Maps</h2>
-            <p className="text-xs text-[var(--text-secondary)]">
-              Interactive 2D &amp; Satellite maps for Looty Bay, Settlements, Sales Center,
-              Lenny&apos;s Motel &amp; Prison.
-            </p>
-          </div>
-        </div>
-      </div>
-
       <InteractiveTileMapsExplorer
         reference_bundle={reference_bundle}
         map_focus_request={map_focus_request}
@@ -50,10 +37,7 @@ export function InteractiveWorldExplorerMap({
             onClick={() => set_show_realm_panel((prev) => !prev)}
             className="emil-press flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left text-xs font-medium text-white hover:bg-white/[0.02]"
           >
-            <span className="tabular-nums">
-              District Tiers, Building Bonuses (8) &amp; Conquest Venues (
-              {realm_reference.conquest.length})
-            </span>
+            <span>Districts, Bonuses &amp; Conquest</span>
             <ChevronDown
               className={`h-4 w-4 text-[var(--text-muted)] ${show_realm_panel ? 'rotate-180' : ''}`}
               style={{ transition: 'transform 180ms var(--ease-out)' }}

@@ -62,7 +62,7 @@ const INTERACTIVE_MAPS: MapLayerDefinition[] = [
   {
     id: 'looty-bay',
     label: 'Looty Bay',
-    description: 'Three islands: every robbable building, loot breakdown, security, and conquest zone.',
+    description: '28 buildings, loot, security & key drops.',
     game_tiles_url: `${STATIC_ASSET_BASE}/maptiles-game/looty-bay/tiles/{z}/{x}/{y}.webp`,
     satellite_tiles_url: `${STATIC_ASSET_BASE}/maptiles/looty-bay/{z}/{x}/{y}.webp`,
     max_native_zoom: 4,
@@ -74,7 +74,7 @@ const INTERACTIVE_MAPS: MapLayerDefinition[] = [
   {
     id: 'settlements',
     label: 'Settlements',
-    description: 'Global state map: 10 districts, 510 settlements, roads, and 27 bonus buildings.',
+    description: '10 districts, 510 plots & 27 bonuses.',
     game_tiles_url: `${STATIC_ASSET_BASE}/maptiles-game/settlements/20261123/tiles/{z}/{x}/{y}.webp`,
     satellite_tiles_url: null,
     max_native_zoom: 4,
@@ -86,7 +86,7 @@ const INTERACTIVE_MAPS: MapLayerDefinition[] = [
   {
     id: 'sales-center',
     label: 'Sales Center',
-    description: 'Desert hangars: buyer, informant, treasure spots, and five desert districts.',
+    description: 'Desert hangars, buyer & informant.',
     game_tiles_url: `${STATIC_ASSET_BASE}/maptiles-game/sales-center/tiles/{z}/{x}/{y}.webp`,
     satellite_tiles_url: `${STATIC_ASSET_BASE}/maptiles/sales-center/{z}/{x}/{y}.webp`,
     max_native_zoom: 4,
@@ -98,7 +98,7 @@ const INTERACTIVE_MAPS: MapLayerDefinition[] = [
   {
     id: 'lennys-motel',
     label: "Lenny's Motel",
-    description: 'Starting hub: trader, money launderer, ATM, and vehicle spawns.',
+    description: 'Starting hub, trader, ATM & barter.',
     game_tiles_url: `${STATIC_ASSET_BASE}/maptiles-game/lennys-motel/tiles/{z}/{x}/{y}.webp`,
     satellite_tiles_url: `${STATIC_ASSET_BASE}/maptiles/lennys-motel/{z}/{x}/{y}.webp`,
     max_native_zoom: 3,
@@ -110,7 +110,7 @@ const INTERACTIVE_MAPS: MapLayerDefinition[] = [
   {
     id: 'prison',
     label: 'Prison',
-    description: 'Floor plan: cell block, yard, gym, task board, and tattoo master.',
+    description: 'Cells, yard, gym & task board.',
     game_tiles_url: `${STATIC_ASSET_BASE}/maptiles/prison/{z}/{x}/{y}.webp`,
     satellite_tiles_url: null,
     max_native_zoom: 3,
@@ -148,9 +148,9 @@ const LOOTY_BAY_DISTRICTS: Array<{ name: string; lat: number; lng: number }> = [
 ];
 
 const REALM_TIER_COLORS: Record<number, { fill: string; stroke: string; label: string }> = {
-  1: { fill: '#71717a', stroke: '#a1a1aa', label: 'Level I Settlements' },
-  2: { fill: '#0284c7', stroke: '#38bdf8', label: 'Level II Settlements' },
-  3: { fill: '#d97706', stroke: '#fbbf24', label: 'Level III Settlements' },
+  1: { fill: '#71717a', stroke: '#a1a1aa', label: 'Tier I' },
+  2: { fill: '#0284c7', stroke: '#38bdf8', label: 'Tier II' },
+  3: { fill: '#d97706', stroke: '#fbbf24', label: 'Tier III' },
 };
 
 const BUILDING_BADGE_COLORS: Record<string, string> = {
@@ -918,23 +918,24 @@ export function InteractiveTileMapsExplorer({
         {sidebar_open && (
           <aside className="flex max-h-[680px] flex-col gap-3 overflow-y-auto border-b border-[var(--border-subtle)] bg-[#0f0f12] p-3.5 text-xs lg:border-r lg:border-b-0">
             <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0 flex-1">
-                <h3 className="text-sm font-semibold text-white">ROB RUN Interactive Map</h3>
-                <select
-                  aria-label="Select map"
-                  value={selected_map_id}
-                  onChange={(event) => handle_switch_map(event.target.value as InteractiveMapId)}
-                  className="emil-press mt-2 w-full cursor-pointer rounded-lg border border-[var(--border-strong)] bg-[var(--surface-inset)] px-2.5 py-2 text-xs font-medium text-white"
-                >
-                  {INTERACTIVE_MAPS.map((map_entry) => (
-                    <option key={map_entry.id} value={map_entry.id}>
+              <div className="flex flex-wrap gap-1">
+                {INTERACTIVE_MAPS.map((map_entry) => {
+                  const is_active = map_entry.id === selected_map_id;
+                  return (
+                    <button
+                      key={map_entry.id}
+                      type="button"
+                      onClick={() => handle_switch_map(map_entry.id)}
+                      className={`emil-press cursor-pointer rounded-md border px-2 py-1 text-[10px] font-medium ${
+                        is_active
+                          ? 'border-white/30 bg-white/[0.1] text-white'
+                          : 'border-[var(--border-subtle)] bg-[var(--surface-inset)] text-[var(--text-secondary)] hover:text-white'
+                      }`}
+                    >
                       {map_entry.label}
-                    </option>
-                  ))}
-                </select>
-                <p className="mt-2 leading-relaxed text-[11px] text-[var(--text-muted)]">
-                  {current_map_def.description}
-                </p>
+                    </button>
+                  );
+                })}
               </div>
               <button
                 type="button"
@@ -947,25 +948,9 @@ export function InteractiveTileMapsExplorer({
               </button>
             </div>
 
-            <div className="flex flex-wrap gap-1">
-              {INTERACTIVE_MAPS.map((map_entry) => {
-                const is_active = map_entry.id === selected_map_id;
-                return (
-                  <button
-                    key={map_entry.id}
-                    type="button"
-                    onClick={() => handle_switch_map(map_entry.id)}
-                    className={`emil-press cursor-pointer rounded-md border px-2 py-1 text-[10px] font-medium ${
-                      is_active
-                        ? 'border-white/30 bg-white/[0.1] text-white'
-                        : 'border-[var(--border-subtle)] bg-[var(--surface-inset)] text-[var(--text-secondary)] hover:text-white'
-                    }`}
-                  >
-                    {map_entry.label}
-                  </button>
-                );
-              })}
-            </div>
+            <p className="text-[11px] text-[var(--text-muted)]">
+              {current_map_def.description}
+            </p>
 
             {(selected_map_id === 'looty-bay' || selected_map_id === 'settlements') && (
               <>
@@ -1011,7 +996,7 @@ export function InteractiveTileMapsExplorer({
                   <div className="flex items-center justify-between gap-1">
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-white">
                       <KeyRound className="h-3.5 w-3.5 text-[#8bff63]" />
-                      Key Obtainment Finder
+                      Find key
                     </span>
                     {active_finder_key && (
                       <button
@@ -1040,7 +1025,7 @@ export function InteractiveTileMapsExplorer({
                     }}
                     className="emil-press w-full cursor-pointer rounded-md border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2 py-1.5 text-[11px] text-white"
                   >
-                    <option value="">Highlight key obtainment spots...</option>
+                    <option value="">Pick a key...</option>
                     {vault_keys.map((vault_key) => (
                       <option key={vault_key.key_slot_id} value={vault_key.key_slot_id}>
                         {vault_key.building_name} — {vault_key.room_label} ({vault_key.rarity})
@@ -1050,7 +1035,7 @@ export function InteractiveTileMapsExplorer({
                   <label className="flex cursor-pointer items-center justify-between pt-0.5 text-[10px] text-[var(--text-secondary)] hover:text-white">
                     <span className="inline-flex items-center gap-1.5">
                       <span className="h-2 w-2 rounded-full bg-[#67f835]" />
-                      Green Safe Key Spots ({green_safe_heist_slugs.size || 14})
+                      Green Safes ({green_safe_heist_slugs.size || 14})
                     </span>
                     <input
                       type="checkbox"
@@ -1079,7 +1064,7 @@ export function InteractiveTileMapsExplorer({
 
                 <div>
                   <div className="mb-1.5 flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-white">Robbable Buildings</span>
+                    <span className="text-[11px] font-semibold text-white">Buildings</span>
                     <span className="font-mono-code text-[10px] text-[var(--text-muted)] tabular-nums">
                       {visible_heists.length}/{heists_with_coords.length}
                     </span>
@@ -1119,7 +1104,7 @@ export function InteractiveTileMapsExplorer({
 
                 <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-2.5">
                   <label className="flex cursor-pointer items-center justify-between rounded-md border border-[var(--border-subtle)] px-2.5 py-1.5 text-[11px] text-[var(--text-secondary)] hover:text-white">
-                    <span>Keys / gear required only</span>
+                    <span>Keyed only</span>
                     <input
                       type="checkbox"
                       checked={keyed_only}
@@ -1130,7 +1115,7 @@ export function InteractiveTileMapsExplorer({
                   <label className="flex cursor-pointer items-center justify-between rounded-md border border-[var(--border-subtle)] px-2.5 py-1.5 text-[11px] text-[var(--text-secondary)] hover:text-white">
                     <span className="inline-flex items-center gap-1.5">
                       <span className="h-2 w-2 rounded-full bg-purple-400" />
-                      Conquest Highlights (22)
+                      Conquest (22)
                     </span>
                     <input
                       type="checkbox"
@@ -1187,7 +1172,7 @@ export function InteractiveTileMapsExplorer({
 
                 <div>
                   <div className="mb-1.5 text-[11px] font-semibold text-white">
-                    Settlement Bonuses ({realm.buildings.length})
+                    Bonuses ({realm.buildings.length})
                   </div>
                   <div className="space-y-1">
                     {Object.entries(realm.building_types).map(([type_key, type_info]) => {
@@ -1269,11 +1254,7 @@ export function InteractiveTileMapsExplorer({
                 <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-3">
                   <div className="font-medium text-white">{current_map_def.label} Overview</div>
                   <p className="mt-1 leading-relaxed text-[var(--text-muted)]">
-                    Full high-resolution interactive tiles are loaded (zoom up to{' '}
-                    {current_map_def.max_native_zoom}x
-                    {current_map_def.satellite_tiles_url ? ' with Game & Satellite toggle' : ''}).
-                    Individual prop/container marker pins for this sub-map are not exposed by the
-                    public API.
+                    High-res tiles loaded. Sub-map markers are unavailable.
                   </p>
                 </div>
                 <button
@@ -1381,11 +1362,11 @@ export function InteractiveTileMapsExplorer({
                         <>
                           <span className="inline-flex items-center gap-1">
                             <span className="h-2 w-2 rounded-full bg-[#67f835]" />
-                            Possible obtainment ({active_obtainment_lookup.size})
+                            Drop spots ({active_obtainment_lookup.size})
                           </span>
                           <span className="inline-flex items-center gap-1">
                             <span className="h-2 w-2 rounded-full bg-amber-400" />
-                            Unlock target (USE KEY)
+                            Use key
                           </span>
                         </>
                       ) : (

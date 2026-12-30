@@ -125,6 +125,19 @@ function get_obtainment_badge_style(method_kind: KeyObtainmentGuide['method_kind
   return 'border-sky-400/35 bg-sky-500/10 text-sky-200';
 }
 
+function get_obtainment_short_summary(obtainment: KeyObtainmentGuide): string {
+  if (obtainment.method_kind === 'green_safe_and_containers') {
+    return 'Random drop from Green Safes (14) and containers.';
+  }
+  if (obtainment.method_kind === 'containers_random') {
+    return 'Random drop from containers across Looty Bay.';
+  }
+  if (obtainment.method_kind === 'barter_lennys_motel') {
+    return "Guaranteed barter at Lenny's Motel.";
+  }
+  return obtainment.summary;
+}
+
 export function KeysVaultLootExplorer({
   on_open_map_focus,
 }: KeysVaultLootExplorerProps): React.ReactElement {
@@ -137,6 +150,7 @@ export function KeysVaultLootExplorer({
   const [pinned_key_id, set_pinned_key_id] = useState<string>('KEY-BANK-GOLD-VAULT');
   const [active_tool_slug, set_active_tool_slug] = useState<string | null>(null);
   const [show_all_obtainment_spots, set_show_all_obtainment_spots] = useState<boolean>(false);
+  const [show_key_notes, set_show_key_notes] = useState<boolean>(false);
 
   useEffect(() => {
     void fetch_keys_vault({
@@ -148,6 +162,13 @@ export function KeysVaultLootExplorer({
       set_vault(payload as VaultPayload);
     });
   }, [search_text, active_category, area_name, sort_by]);
+
+  const active_displayed_key_id = hovered_key_id ?? pinned_key_id;
+
+  useEffect(() => {
+    set_show_all_obtainment_spots(false);
+    set_show_key_notes(false);
+  }, [active_displayed_key_id]);
 
   if (!vault) {
     return (
@@ -187,10 +208,10 @@ export function KeysVaultLootExplorer({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-3.5">
         <div className="flex items-center gap-2.5">
           <KeyRound className="h-4 w-4 text-amber-300" />
-          <h2 className="text-lg font-semibold text-white">Keys Vault</h2>
+          <h2 className="text-lg font-semibold text-white">Keys</h2>
         </div>
         <span className="font-mono-code text-[11px] text-[var(--text-muted)] tabular-nums">
-          Mini Drill = $18,000
+          Mini Drill $18k
         </span>
       </div>
 
@@ -225,7 +246,7 @@ export function KeysVaultLootExplorer({
             className="emil-press inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] hover:text-white"
           >
             <ArrowUpDown className="h-3.5 w-3.5" />
-            {sort_by === 'rarity' ? 'Rarity order' : 'Highest net haul'}
+            {sort_by === 'rarity' ? 'Rarity' : 'Net haul'}
           </button>
         </div>
 
@@ -420,6 +441,24 @@ export function KeysVaultLootExplorer({
                           {displayed_key.room_label}, {displayed_key.area_name}
                         </span>
                       </div>
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px] tabular-nums">
+                        <span className="rounded border border-white/[0.08] bg-black/25 px-2 py-0.5 text-[var(--text-secondary)]">
+                          Sell{' '}
+                          <strong className="font-mono-code font-medium text-emerald-400">
+                            {displayed_key.vendor_sell_usd !== null
+                              ? `$${displayed_key.vendor_sell_usd.toLocaleString()}`
+                              : '—'}
+                          </strong>
+                        </span>
+                        {displayed_key.vendor_buy_usd !== null && (
+                          <span className="rounded border border-white/[0.08] bg-black/25 px-2 py-0.5 text-[var(--text-secondary)]">
+                            Buy{' '}
+                            <strong className="font-mono-code font-medium text-white">
+                              ${displayed_key.vendor_buy_usd.toLocaleString()}
+                            </strong>
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
 
@@ -449,8 +488,7 @@ export function KeysVaultLootExplorer({
                                   {format_compact_usd(displayed_key.net_haul_min_usd)} –{' '}
                                   {format_compact_usd(displayed_key.net_haul_max_usd)}
                                 </span>{' '}
-                                net after {displayed_key.mini_drills_required} {drill_noun} (
-                                {format_compact_usd(displayed_key.mini_drills_required * 18000)})
+                                net · {displayed_key.mini_drills_required} {drill_noun}
                               </div>
                             )}
                         </>
@@ -461,16 +499,49 @@ export function KeysVaultLootExplorer({
                       )}
                     </div>
 
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          on_open_map_focus({
+                            map_id: displayed_key.requirements.obtainment.recommended_map_id,
+                            heist_slug: displayed_key.requirements.obtainment.target_heist_slug,
+                            key_slot_id: displayed_key.key_slot_id,
+                            mode: 'key_obtainment',
+                          })
+                        }
+                        className="emil-press inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#67f835] px-3 py-2 text-xs font-semibold text-zinc-950 hover:bg-[#84ff59]"
+                      >
+                        <Compass className="h-3.5 w-3.5" />
+                        Find on Map
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          on_open_map_focus({
+                            map_id: 'looty-bay',
+                            heist_slug: displayed_key.requirements.obtainment.target_heist_slug,
+                            key_slot_id: displayed_key.key_slot_id,
+                            mode: 'target_building',
+                          })
+                        }
+                        className="emil-press inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-white/25 bg-white/[0.08] px-3 py-2 text-xs font-semibold text-white hover:bg-white/[0.14]"
+                      >
+                        <Crosshair className="h-3.5 w-3.5" />
+                        Target on Map
+                      </button>
+                    </div>
+
                     <div className="space-y-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-3.5">
                       <div className="flex items-center gap-1.5 text-[11px] font-medium text-white">
                         <Wrench className="h-3.5 w-3.5 text-amber-300" />
-                        Requirements &amp; what to bring
+                        What to bring
                       </div>
 
                       <div className="flex flex-wrap gap-1.5 text-[10px] font-medium tabular-nums">
                         {displayed_key.requirements.requires_bank_drill && (
                           <span className="rounded border border-rose-500/35 bg-rose-500/15 px-2 py-0.5 text-rose-200">
-                            Bank Drill required
+                            Bank Drill
                           </span>
                         )}
                         {displayed_key.requirements.mini_drills_needed > 0 && (
@@ -482,7 +553,7 @@ export function KeysVaultLootExplorer({
                         {!displayed_key.requirements.requires_bank_drill &&
                           displayed_key.requirements.mini_drills_needed === 0 && (
                             <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-emerald-300">
-                              No drills needed
+                              No drills
                             </span>
                           )}
                         {displayed_key.requirements.usb_charges_needed !== null && (
@@ -511,39 +582,31 @@ export function KeysVaultLootExplorer({
                       </div>
 
                       {displayed_key.requirements.tools_to_bring.length > 0 && (
-                        <div className="space-y-1.5">
+                        <div className="flex flex-wrap gap-1.5">
                           {displayed_key.requirements.tools_to_bring.map((tool_item) => (
                             <button
                               key={`${tool_item.slug}-${tool_item.role}`}
                               type="button"
                               onClick={() => set_active_tool_slug(tool_item.slug)}
-                              className="emil-card-hover flex w-full cursor-pointer items-center gap-2.5 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-2 text-left"
+                              className="emil-press inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2 py-1 text-[11px] text-white hover:border-[var(--border-strong)]"
                             >
                               <MetaforgeItemImage
                                 icon_slug={tool_item.icon}
                                 alt_text={tool_item.name}
-                                className="h-8 w-8 shrink-0"
+                                className="h-4 w-4 shrink-0"
                               />
-                              <div className="min-w-0 flex-1">
-                                <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
-                                  <span className="font-medium text-white tabular-nums">
-                                    {tool_item.quantity}× {tool_item.name}
-                                  </span>
-                                  <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[9px] text-[var(--text-secondary)] tabular-nums">
-                                    {tool_item.role === 'required_tool'
-                                      ? 'Required'
-                                      : tool_item.role === 'building_tool'
-                                        ? 'Building tool'
-                                        : 'Optional'}
-                                    {tool_item.total_buy_usd !== null
-                                      ? ` · $${tool_item.total_buy_usd.toLocaleString()}`
-                                      : ''}
-                                  </span>
-                                </div>
-                                <p className="mt-0.5 line-clamp-2 text-[10px] text-[var(--text-muted)]">
-                                  {tool_item.usage_note}
-                                </p>
-                              </div>
+                              <span className="font-medium tabular-nums">
+                                {tool_item.quantity}× {tool_item.name}
+                              </span>
+                              <span className="text-[10px] text-[var(--text-muted)] tabular-nums">
+                                {tool_item.total_buy_usd !== null
+                                  ? `$${tool_item.total_buy_usd.toLocaleString()}`
+                                  : tool_item.role === 'required_tool'
+                                    ? 'Required'
+                                    : tool_item.role === 'building_tool'
+                                      ? 'Building'
+                                      : 'Optional'}
+                              </span>
                             </button>
                           ))}
                         </div>
@@ -551,7 +614,7 @@ export function KeysVaultLootExplorer({
 
                       <div className="space-y-1 border-t border-[var(--border-subtle)] pt-2 text-[11px]">
                         <div className="text-[var(--text-muted)]">
-                          How to use:{' '}
+                          Use:{' '}
                           <span className="text-zinc-200">
                             {displayed_key.requirements.how_to_use}
                           </span>
@@ -583,11 +646,11 @@ export function KeysVaultLootExplorer({
                       </div>
                     </div>
 
-                    <div className="space-y-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-3.5">
+                    <div className="space-y-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-3.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-white">
                           <Compass className="h-3.5 w-3.5 text-[#8bff63]" />
-                          Where to obtain this key
+                          Where to find
                         </span>
                         <span
                           className={`rounded border px-2 py-0.5 text-[10px] font-medium ${get_obtainment_badge_style(displayed_key.requirements.obtainment.method_kind)}`}
@@ -596,14 +659,14 @@ export function KeysVaultLootExplorer({
                         </span>
                       </div>
 
-                      <p className="prose-measure text-[11px] leading-relaxed text-[var(--text-secondary)]">
-                        {displayed_key.requirements.obtainment.summary}
+                      <p className="text-[11px] text-[var(--text-secondary)]">
+                        {get_obtainment_short_summary(displayed_key.requirements.obtainment)}
                       </p>
 
                       <div className="space-y-1">
                         {(show_all_obtainment_spots
                           ? displayed_key.requirements.obtainment.possible_locations
-                          : displayed_key.requirements.obtainment.possible_locations.slice(0, 6)
+                          : displayed_key.requirements.obtainment.possible_locations.slice(0, 4)
                         ).map((location_entry, loc_index) => (
                           <button
                             key={`${location_entry.map_id}-${location_entry.heist_slug ?? loc_index}`}
@@ -620,27 +683,22 @@ export function KeysVaultLootExplorer({
                             }
                             className="emil-card-hover flex w-full cursor-pointer items-center justify-between gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2.5 py-1.5 text-left text-[11px]"
                           >
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1.5 font-medium text-white">
-                                <span className="truncate">{location_entry.location_name}</span>
-                                {location_entry.safe_key_slug !== null && (
-                                  <span className="shrink-0 rounded border border-[#67f835]/35 bg-[#67f835]/10 px-1 py-0.5 font-mono-code text-[8px] font-semibold text-[#8bff63]">
-                                    GREEN SAFE
-                                  </span>
-                                )}
-                              </div>
-                              <div className="truncate text-[10px] text-[var(--text-muted)]">
-                                {location_entry.reason}
-                              </div>
-                            </div>
+                            <span className="flex min-w-0 items-center gap-1.5 font-medium text-white">
+                              <span className="truncate">{location_entry.location_name}</span>
+                              {location_entry.safe_key_slug !== null && (
+                                <span className="shrink-0 rounded border border-[#67f835]/35 bg-[#67f835]/10 px-1 py-0.5 font-mono-code text-[8px] font-semibold text-[#8bff63]">
+                                  GREEN SAFE
+                                </span>
+                              )}
+                            </span>
                             <span className="shrink-0 font-mono-code text-[10px] text-[var(--text-secondary)]">
-                              Map →
+                              Map
                             </span>
                           </button>
                         ))}
                       </div>
 
-                      {displayed_key.requirements.obtainment.possible_locations.length > 6 && (
+                      {displayed_key.requirements.obtainment.possible_locations.length > 4 && (
                         <button
                           type="button"
                           onClick={() => set_show_all_obtainment_spots((prev) => !prev)}
@@ -650,77 +708,38 @@ export function KeysVaultLootExplorer({
                             className={`h-3.5 w-3.5 ${show_all_obtainment_spots ? 'rotate-180' : ''}`}
                           />
                           {show_all_obtainment_spots
-                            ? 'Show fewer locations'
-                            : `Show all ${displayed_key.requirements.obtainment.possible_locations.length} possible locations`}
+                            ? 'Show less'
+                            : `+${displayed_key.requirements.obtainment.possible_locations.length - 4} more`}
                         </button>
                       )}
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-panel)] px-3 py-2 text-xs text-[var(--text-secondary)] tabular-nums">
-                      <span>
-                        Sell:{' '}
-                        <strong className="font-mono-code font-medium text-emerald-400">
-                          {displayed_key.vendor_sell_usd !== null
-                            ? `$${displayed_key.vendor_sell_usd.toLocaleString()}`
-                            : '—'}
-                        </strong>
-                      </span>
-                      {displayed_key.vendor_buy_usd !== null && (
-                        <span>
-                          Buy:{' '}
-                          <strong className="font-mono-code font-medium text-white">
-                            ${displayed_key.vendor_buy_usd.toLocaleString()}
-                          </strong>
-                        </span>
+                    <div className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-panel)]">
+                      <button
+                        type="button"
+                        onClick={() => set_show_key_notes((prev) => !prev)}
+                        className="emil-press flex w-full cursor-pointer items-center justify-between px-3.5 py-2 text-left text-[11px] font-medium text-[var(--text-secondary)] hover:bg-white/[0.03] hover:text-white"
+                      >
+                        <span>Notes</span>
+                        <ChevronDown
+                          className={`h-3.5 w-3.5 text-[var(--text-muted)] ${show_key_notes ? 'rotate-180' : ''}`}
+                        />
+                      </button>
+                      {show_key_notes && (
+                        <div className="space-y-1.5 border-t border-[var(--border-subtle)] px-3.5 py-2.5">
+                          <p className="prose-measure text-xs text-zinc-300">
+                            {displayed_key.in_game_description}
+                          </p>
+                          <ul className="space-y-1 text-xs text-[var(--text-secondary)]">
+                            {displayed_key.inside_verified_notes.map((note, note_index) => (
+                              <li key={note_index} className="flex gap-2">
+                                <span className="text-[var(--text-muted)]">·</span>
+                                <span>{note}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
                       )}
-                    </div>
-
-                    <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-3">
-                      <div className="text-[11px] font-medium text-[var(--text-muted)]">Inside</div>
-                      <p className="prose-measure text-xs text-zinc-300">
-                        {displayed_key.in_game_description}
-                      </p>
-                      <ul className="space-y-1 text-xs text-[var(--text-secondary)]">
-                        {displayed_key.inside_verified_notes.map((note, idx) => (
-                          <li key={idx} className="flex gap-2">
-                            <span className="text-[var(--text-muted)]">·</span>
-                            <span>{note}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          on_open_map_focus({
-                            map_id: displayed_key.requirements.obtainment.recommended_map_id,
-                            heist_slug: displayed_key.requirements.obtainment.target_heist_slug,
-                            key_slot_id: displayed_key.key_slot_id,
-                            mode: 'key_obtainment',
-                          })
-                        }
-                        className="emil-press inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#67f835] px-3 py-2 text-xs font-semibold text-zinc-950 hover:bg-[#84ff59]"
-                      >
-                        <Compass className="h-3.5 w-3.5" />
-                        Show obtainment on Map
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          on_open_map_focus({
-                            map_id: 'looty-bay',
-                            heist_slug: displayed_key.requirements.obtainment.target_heist_slug,
-                            key_slot_id: displayed_key.key_slot_id,
-                            mode: 'target_building',
-                          })
-                        }
-                        className="emil-press inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-white/25 bg-white/[0.08] px-3 py-2 text-xs font-semibold text-white hover:bg-white/[0.14]"
-                      >
-                        <Crosshair className="h-3.5 w-3.5" />
-                        Target lock on Map
-                      </button>
                     </div>
                   </div>
                 </div>

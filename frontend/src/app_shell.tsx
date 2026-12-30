@@ -1,16 +1,13 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
-import {
-  Package,
-  KeyRound,
-  GitBranch,
-  Map as MapIcon,
-  Server,
-  Search,
-  Menu,
-  X,
-} from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { fetch_live_player_count } from './services/companion_api_client.ts';
-import { MetaforgeItemDatabaseView } from './components/metaforge_item_database_view.tsx';
+import { MainMenuHubView } from './components/main_menu_hub_view.tsx';
+
+const MetaforgeItemDatabaseView = lazy(() =>
+  import('./components/metaforge_item_database_view.tsx').then((loaded_module) => ({
+    default: loaded_module.MetaforgeItemDatabaseView,
+  }))
+);
 
 const KeysVaultLootExplorer = lazy(() =>
   import('./components/keys_vault_loot_explorer.tsx').then((loaded_module) => ({
@@ -36,7 +33,14 @@ const LiveServerTrackerView = lazy(() =>
   }))
 );
 
-type ActiveModuleKey = 'items_db' | 'keys' | 'shipments_heists' | 'maps' | 'servers';
+export type ActiveModuleKey =
+  | 'home'
+  | 'items_db'
+  | 'keys'
+  | 'shipments'
+  | 'heists'
+  | 'maps'
+  | 'servers';
 
 export interface MapNavigationFocusRequest {
   map_id: 'looty-bay' | 'settlements' | 'sales-center' | 'lennys-motel' | 'prison';
@@ -49,26 +53,26 @@ export interface MapNavigationFocusRequest {
 const NAV_ITEMS: Array<{
   key: ActiveModuleKey;
   label: string;
-  badge?: string;
-  icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { key: 'items_db', label: 'Database', badge: '495', icon: Package },
-  { key: 'keys', label: 'Keys', badge: '36', icon: KeyRound },
-  { key: 'shipments_heists', label: 'Shipments & Heists', icon: GitBranch },
-  { key: 'maps', label: 'Maps', badge: '5', icon: MapIcon },
-  { key: 'servers', label: 'Servers', icon: Server },
+  { key: 'home', label: 'Menu' },
+  { key: 'items_db', label: 'Items' },
+  { key: 'keys', label: 'Keys' },
+  { key: 'shipments', label: 'Shipments' },
+  { key: 'heists', label: 'Heists' },
+  { key: 'maps', label: 'Maps' },
+  { key: 'servers', label: 'Servers' },
 ];
 
 function ModuleLoadingPanel(): React.ReactElement {
   return (
     <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] px-5 py-10 text-center text-xs text-[var(--text-muted)]">
-      Loading module...
+      Loading...
     </div>
   );
 }
 
 export function AppShell(): React.ReactElement {
-  const [active_module, set_active_module] = useState<ActiveModuleKey>('items_db');
+  const [active_module, set_active_module] = useState<ActiveModuleKey>('home');
   const [global_query, set_global_query] = useState<string>('');
   const [mobile_nav_open, set_mobile_nav_open] = useState<boolean>(false);
   const [live_players_online, set_live_players_online] = useState<number | null>(null);
@@ -84,9 +88,15 @@ export function AppShell(): React.ReactElement {
     });
   }, []);
 
-  const handle_quick_search_submit = (event: React.FormEvent) => {
-    event.preventDefault();
+  const handle_select_module = (module_key: ActiveModuleKey) => {
+    set_active_module(module_key);
+    set_mobile_nav_open(false);
+  };
+
+  const handle_home_item_search = (query_text: string) => {
+    set_global_query(query_text);
     set_active_module('items_db');
+    set_mobile_nav_open(false);
   };
 
   const handle_open_map_focus = (
@@ -102,7 +112,7 @@ export function AppShell(): React.ReactElement {
   return (
     <div className="flex min-h-screen flex-col bg-[var(--surface-canvas)] text-[var(--text-primary)]">
       <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[#09090b]/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-2.5">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 py-2.5">
           <div className="flex items-center gap-2.5">
             <button
               type="button"
@@ -112,30 +122,40 @@ export function AppShell(): React.ReactElement {
             >
               {mobile_nav_open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
-            <h1 className="text-base font-semibold tracking-tight text-white">ROB RUN</h1>
+            <button
+              type="button"
+              onClick={() => handle_select_module('home')}
+              className="emil-press cursor-pointer text-base font-semibold tracking-tight text-white hover:text-zinc-200"
+            >
+              ROB RUN
+            </button>
           </div>
 
-          <form onSubmit={handle_quick_search_submit} className="relative w-full max-w-md">
-            <Search className="pointer-events-none absolute top-2 left-3 h-4 w-4 text-[var(--text-muted)]" />
-            <input
-              type="search"
-              value={global_query}
-              onChange={(event) => {
-                set_global_query(event.target.value);
-                if (active_module !== 'items_db' && event.target.value.length > 1) {
-                  set_active_module('items_db');
-                }
-              }}
-              placeholder="Search items, weapons, keys..."
-              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] py-1.5 pr-3 pl-9 text-sm text-white placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)]"
-            />
-          </form>
+          <nav aria-label="Primary navigation" className="hidden items-center gap-1 md:flex">
+            {NAV_ITEMS.map((nav_item) => {
+              const is_active = active_module === nav_item.key;
+              return (
+                <button
+                  key={nav_item.key}
+                  type="button"
+                  onClick={() => handle_select_module(nav_item.key)}
+                  className={`emil-press cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium ${
+                    is_active
+                      ? 'bg-white/[0.1] text-white'
+                      : 'text-[var(--text-secondary)] hover:bg-white/[0.05] hover:text-white'
+                  }`}
+                >
+                  {nav_item.label}
+                </button>
+              );
+            })}
+          </nav>
 
           <div className="flex items-center gap-2 text-xs">
             {live_players_online !== null && (
               <button
                 type="button"
-                onClick={() => set_active_module('servers')}
+                onClick={() => handle_select_module('servers')}
                 className="emil-press inline-flex cursor-pointer items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-medium text-emerald-300 tabular-nums hover:border-emerald-400/50 hover:bg-emerald-500/15"
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
@@ -144,70 +164,64 @@ export function AppShell(): React.ReactElement {
             )}
           </div>
         </div>
+
+        {mobile_nav_open && (
+          <nav
+            aria-label="Mobile navigation"
+            className="grid grid-cols-2 gap-1 border-t border-[var(--border-subtle)] bg-[#09090b] px-4 py-2.5 md:hidden"
+          >
+            {NAV_ITEMS.map((nav_item) => {
+              const is_active = active_module === nav_item.key;
+              return (
+                <button
+                  key={nav_item.key}
+                  type="button"
+                  onClick={() => handle_select_module(nav_item.key)}
+                  className={`emil-press cursor-pointer rounded-md px-3 py-2 text-left text-xs font-medium ${
+                    is_active
+                      ? 'bg-white/[0.1] text-white'
+                      : 'text-[var(--text-secondary)] hover:bg-white/[0.05] hover:text-white'
+                  }`}
+                >
+                  {nav_item.label}
+                </button>
+              );
+            })}
+          </nav>
+        )}
       </header>
 
-      <div className="mx-auto flex w-full max-w-[1440px] flex-1 gap-6 px-4 py-5">
-        <nav
-          aria-label="Game modules"
-          className={`${
-            mobile_nav_open ? 'block' : 'hidden'
-          } w-full shrink-0 space-y-0.5 md:block md:w-52`}
-        >
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const is_active = active_module === item.key;
-            return (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => {
-                  set_active_module(item.key);
-                  set_mobile_nav_open(false);
-                }}
-                className={`emil-press flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium ${
-                  is_active
-                    ? 'bg-white/[0.08] text-white'
-                    : 'text-[var(--text-secondary)] hover:bg-white/[0.04] hover:text-white'
-                }`}
-              >
-                <span className="flex items-center gap-2.5 truncate">
-                  <Icon
-                    className={`h-4 w-4 shrink-0 ${is_active ? 'text-white' : 'text-[var(--text-muted)]'}`}
-                  />
-                  <span className="truncate">{item.label}</span>
-                </span>
-                {item.badge && (
-                  <span className="font-mono-code text-[11px] text-[var(--text-muted)] tabular-nums">
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
-
-        <main className="min-w-0 flex-1">
+      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-5">
+        {active_module === 'home' && (
+          <MainMenuHubView
+            live_players_online={live_players_online}
+            on_select_module={handle_select_module}
+            on_search_items={handle_home_item_search}
+          />
+        )}
+        <Suspense fallback={<ModuleLoadingPanel />}>
           {active_module === 'items_db' && (
             <MetaforgeItemDatabaseView
               global_query={global_query}
               on_global_query_change={set_global_query}
             />
           )}
-          <Suspense fallback={<ModuleLoadingPanel />}>
-            {active_module === 'keys' && (
-              <KeysVaultLootExplorer on_open_map_focus={handle_open_map_focus} />
-            )}
-            {active_module === 'shipments_heists' && <ShipmentsAndHeistsReferenceView />}
-            {active_module === 'maps' && (
-              <InteractiveWorldExplorerMap map_focus_request={map_focus_request} />
-            )}
-            {active_module === 'servers' && <LiveServerTrackerView />}
-          </Suspense>
-        </main>
-      </div>
+          {active_module === 'keys' && (
+            <KeysVaultLootExplorer on_open_map_focus={handle_open_map_focus} />
+          )}
+          {active_module === 'shipments' && (
+            <ShipmentsAndHeistsReferenceView mode="shipments" />
+          )}
+          {active_module === 'heists' && <ShipmentsAndHeistsReferenceView mode="heists" />}
+          {active_module === 'maps' && (
+            <InteractiveWorldExplorerMap map_focus_request={map_focus_request} />
+          )}
+          {active_module === 'servers' && <LiveServerTrackerView />}
+        </Suspense>
+      </main>
 
       <footer className="border-t border-[var(--border-subtle)] px-4 py-3 text-center text-xs text-[var(--text-muted)]">
-        © 2026 ROB RUN Companion · Unofficial fan tool, not affiliated with Kefir · Game data ©{' '}
+        © 2026 ROB RUN Companion · Unofficial · Data ©{' '}
         <a
           href="https://metaforge.app"
           target="_blank"
@@ -216,7 +230,6 @@ export function AppShell(): React.ReactElement {
         >
           MetaForge
         </a>
-        .
       </footer>
     </div>
   );

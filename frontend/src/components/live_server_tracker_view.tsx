@@ -227,14 +227,9 @@ export function LiveServerTrackerView(): React.ReactElement {
     <section className="flex flex-col gap-4">
       <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <Server className="h-4 w-4 text-emerald-400" />
-              <h2 className="text-lg font-semibold text-white">Live Servers</h2>
-            </div>
-            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-              Occupancy, server age, scheduled wipes, and population history.
-            </p>
+          <div className="flex items-center gap-2">
+            <Server className="h-4 w-4 text-emerald-400" />
+            <h2 className="text-lg font-semibold text-white">Servers</h2>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -353,11 +348,11 @@ export function LiveServerTrackerView(): React.ReactElement {
             aria-label="Sort servers"
             className="emil-press cursor-pointer rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2.5 py-1.5 text-xs text-white"
           >
-            <option value="game">Sort: Game order</option>
-            <option value="age">Sort: Age</option>
-            <option value="population">Sort: Population</option>
-            <option value="name">Sort: Name</option>
-            <option value="id">Sort: Server ID</option>
+            <option value="game">Game order</option>
+            <option value="age">Age</option>
+            <option value="population">Population</option>
+            <option value="name">Name</option>
+            <option value="id">Server ID</option>
           </select>
 
           <button
@@ -613,9 +608,8 @@ export function LiveServerTrackerView(): React.ReactElement {
       {servers_data && servers_data.pages > 1 && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] px-4 py-2.5 text-xs">
           <span className="text-[var(--text-muted)] tabular-nums">
-            Showing {servers_data.servers.length} of {servers_data.total} servers (page{' '}
-            {servers_data.page}/{servers_data.pages}) · Updated{' '}
-            {format_short_datetime(servers_data.updatedAt)}
+            {servers_data.servers.length} of {servers_data.total} · page {servers_data.page}/
+            {servers_data.pages}
           </span>
           <div className="flex items-center gap-1.5">
             <button
@@ -648,7 +642,7 @@ export function LiveServerTrackerView(): React.ReactElement {
             className="emil-press flex w-full cursor-pointer items-center justify-between px-4 py-3 text-left text-xs font-medium text-white hover:bg-white/[0.02]"
           >
             <span className="tabular-nums">
-              Recently closed servers ({servers_data.region.name} ·{' '}
+              Closed servers ({servers_data.region.name} ·{' '}
               {servers_data.region.closed.length})
             </span>
             <ChevronDown

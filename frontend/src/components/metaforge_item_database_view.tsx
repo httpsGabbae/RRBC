@@ -142,14 +142,9 @@ export function MetaforgeItemDatabaseView({
     <section className="flex flex-col gap-4">
       <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold text-white">Item Database</h2>
-            <p className="prose-measure mt-0.5 text-xs text-[var(--text-secondary)]">
-              Prices, inventory efficiency ($/slot), weapon ballistics, and shipment unlocks.
-            </p>
-          </div>
+          <h2 className="text-lg font-semibold text-white">Items</h2>
           <span className="font-mono-code text-xs text-[var(--text-secondary)] tabular-nums">
-            {catalog_data?.filtered_count ?? 495} items · page {catalog_data?.page ?? 1} of{' '}
+            {catalog_data?.filtered_count ?? 495} items · {catalog_data?.page ?? 1}/
             {catalog_data?.total_pages ?? 13}
           </span>
         </div>
@@ -161,7 +156,7 @@ export function MetaforgeItemDatabaseView({
               type="search"
               value={global_query}
               onChange={(event) => on_global_query_change(event.target.value)}
-              placeholder="Search items, types, or notes..."
+              placeholder="Search items..."
               className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] py-2 pr-3 pl-9 text-xs text-white placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)]"
             />
           </label>
@@ -172,11 +167,11 @@ export function MetaforgeItemDatabaseView({
             aria-label="Sort items by"
             className="emil-press cursor-pointer rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-3 py-2 text-xs text-white hover:border-[var(--border-strong)]"
           >
-            <option value="rarity">Sort: Rarity</option>
-            <option value="name">Sort: Name</option>
-            <option value="sell_desc">Sort: Sell price</option>
-            <option value="buy_desc">Sort: Buy price</option>
-            <option value="per_slot_desc">Sort: Value / slot</option>
+            <option value="rarity">Rarity</option>
+            <option value="name">Name</option>
+            <option value="sell_desc">Sell price</option>
+            <option value="buy_desc">Buy price</option>
+            <option value="per_slot_desc">Value / slot</option>
           </select>
 
           <div className="inline-flex rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-0.5 text-xs">
@@ -552,8 +547,7 @@ export function MetaforgeItemDatabaseView({
           {catalog_data && catalog_data.total_pages > 1 && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] px-4 py-2.5 text-xs">
               <span className="text-[var(--text-muted)] tabular-nums">
-                Showing {catalog_data.count} of {catalog_data.filtered_count} items (page{' '}
-                {catalog_data.page}/{catalog_data.total_pages})
+                {catalog_data.count} of {catalog_data.filtered_count}
               </span>
               <div className="flex items-center gap-1">
                 <button

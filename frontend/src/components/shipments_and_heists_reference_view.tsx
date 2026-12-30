@@ -156,8 +156,14 @@ function ShipmentArtImage({
   );
 }
 
-export function ShipmentsAndHeistsReferenceView(): React.ReactElement {
-  const [active_tab, set_active_tab] = useState<'shipments' | 'heists'>('shipments');
+interface ShipmentsAndHeistsReferenceViewProps {
+  mode?: 'shipments' | 'heists';
+}
+
+export function ShipmentsAndHeistsReferenceView({
+  mode = 'shipments',
+}: ShipmentsAndHeistsReferenceViewProps): React.ReactElement {
+  const active_tab = mode;
   const [shipment_view_mode, set_shipment_view_mode] = useState<'tree' | 'table'>('tree');
   const [reference, set_reference] = useState<MetaforgeReferenceBundle | null>(null);
   const [search_text, set_search_text] = useState<string>('');
@@ -654,31 +660,21 @@ export function ShipmentsAndHeistsReferenceView(): React.ReactElement {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] px-4 py-3">
-        <div className="inline-flex rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-0.5 text-xs">
-          <button
-            type="button"
-            onClick={() => set_active_tab('shipments')}
-            className={`emil-press inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 font-medium ${
-              active_tab === 'shipments'
-                ? 'bg-white/[0.1] text-white'
-                : 'text-[var(--text-secondary)] hover:text-white'
-            }`}
-          >
-            <GitBranch className="h-3.5 w-3.5" />
-            Shipments ({all_nodes.length || 173})
-          </button>
-          <button
-            type="button"
-            onClick={() => set_active_tab('heists')}
-            className={`emil-press inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 font-medium ${
-              active_tab === 'heists'
-                ? 'bg-white/[0.1] text-white'
-                : 'text-[var(--text-secondary)] hover:text-white'
-            }`}
-          >
-            <Landmark className="h-3.5 w-3.5" />
-            Heists ({reference?.heists.length ?? 28})
-          </button>
+        <div className="flex items-center gap-2 text-white">
+          {active_tab === 'shipments' ? (
+            <>
+              <GitBranch className="h-4 w-4 text-amber-300" />
+              <h2 className="text-lg font-semibold">Shipments</h2>
+            </>
+          ) : (
+            <>
+              <Landmark className="h-4 w-4 text-amber-300" />
+              <h2 className="text-lg font-semibold">Heists</h2>
+              <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2 py-0.5 font-mono-code text-[11px] text-[var(--text-secondary)] tabular-nums">
+                {filtered_heists.length}
+              </span>
+            </>
+          )}
         </div>
 
         {active_tab === 'shipments' ? (
@@ -755,9 +751,8 @@ export function ShipmentsAndHeistsReferenceView(): React.ReactElement {
             <div>
               <h2 className="text-xl font-bold tracking-tight text-white">Shipments</h2>
               <p className="mt-0.5 text-[11px] text-[var(--text-secondary)] tabular-nums">
-                {all_nodes.length || 173} shipments · $
-                {(plan_totals.all_tree_research_usd || 36_372_000).toLocaleString()} to research
-                everything
+                {all_nodes.length || 173} nodes · $
+                {(plan_totals.all_tree_research_usd || 36_372_000).toLocaleString()} total
               </p>
             </div>
 
@@ -880,8 +875,7 @@ export function ShipmentsAndHeistsReferenceView(): React.ReactElement {
 
               {plan_totals.shipment_count === 0 ? (
                 <p className="rounded-lg border border-dashed border-[var(--border-subtle)] bg-[var(--surface-inset)]/60 p-3 text-[11px] leading-relaxed text-[var(--text-muted)]">
-                  Click a shipment to unlock it. Everything before it unlocks too, and locking it
-                  again locks what comes after.
+                  Click any node to add it and its prerequisites.
                 </p>
               ) : (
                 <div className="space-y-2">
@@ -1198,15 +1192,15 @@ export function ShipmentsAndHeistsReferenceView(): React.ReactElement {
                   </dl>
                   <div className="text-[10px] font-medium text-[#8bff63]">
                     {planned_id_set.has(hovered_node.id)
-                      ? 'Unlocked in plan · click to lock & remove dependents'
-                      : 'Click to unlock (includes prerequisites)'}
+                      ? 'Click to remove'
+                      : 'Click to add'}
                   </div>
                 </div>
               )}
 
               <div className="pointer-events-none absolute right-3 bottom-3 z-30 flex items-center gap-2">
                 <div className="pointer-events-auto rounded-lg border border-[var(--border-subtle)] bg-[#0f0f12]/90 px-2.5 py-1.5 font-mono-code text-[10px] text-[var(--text-secondary)] backdrop-blur-md tabular-nums">
-                  {Math.round(camera.zoom * 100)}% · click a shipment to unlock it and everything before it
+                  {Math.round(camera.zoom * 100)}% · Click node to toggle
                 </div>
                 <div className="pointer-events-auto inline-flex flex-col overflow-hidden rounded-lg border border-[var(--border-strong)] bg-[#0f0f12]/90 backdrop-blur-md">
                   <button
@@ -1373,7 +1367,7 @@ export function ShipmentsAndHeistsReferenceView(): React.ReactElement {
               {heist.gear.length > 0 && (
                 <div className="border-t border-[var(--border-subtle)] pt-2">
                   <div className="mb-1 text-[10px] font-medium text-[var(--text-muted)]">
-                    Required gear &amp; keys
+                    Gear &amp; keys
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {heist.gear.map((gear_item) => (
