@@ -19,10 +19,13 @@ import {
 import { validate_community_submission_payload } from '../backend/src/community_submission_validator.ts';
 import {
   SERVER_LIFESPAN_MS,
+  SERVER_MAX_SPAWN_INTERVAL_MS,
   calculate_server_lifespan_progress,
   calculate_server_remaining_ms,
   calculate_server_wipe_timestamp,
+  estimate_next_new_server_window,
   format_countdown_until_timestamp,
+  format_duration_compact,
   format_elapsed_server_age,
   format_server_remaining_time,
   map_occupancy_code_to_label,
@@ -395,4 +398,45 @@ test('7-day server lifespan helpers compute wipe timestamps, progress, and count
   assert.equal(calculate_server_remaining_ms(start_ms, expired_now), 0);
   assert.equal(calculate_server_lifespan_progress(start_ms, expired_now), 100);
   assert.equal(format_server_remaining_time(start_ms, expired_now), 'Wiping soon');
+});
+
+test('Next new server estimator calculates 4h cap, scheduled drop priority, and clamped median pace', () => {
+  const one_minute_ms = 60_000;
+  const one_hour_ms = 60 * one_minute_ms;
+  const now_ms = Date.UTC(2027, 0, 2, 10, 0, 0);
+
+  // Recent spawns spaced 30m, 40m, 50m -> median 40m; newest at 09:30 -> 4h cap at 13:30
+  const recent_spawns = [
+    now_ms - 30 * one_minute_ms,
+    now_ms - 60 * one_minute_ms,
+    now_ms - 100 * one_minute_ms,
+    now_ms - 150 * one_minute_ms,
+  ];
+  const late_scheduled = now_ms + 7 * one_hour_ms;
+  const cap_estimate = estimate_next_new_server_window(recent_spawns, late_scheduled, now_ms);
+  assert.equal(SERVER_MAX_SPAWN_INTERVAL_MS, 4 * one_hour_ms);
+  assert.equal(cap_estimate.latest_source, 'four_hour_cap');
+  assert.equal(cap_estimate.latest_guaranteed_ts, now_ms - 30 * one_minute_ms + 4 * one_hour_ms);
+  assert.equal(cap_estimate.sample_gap_count, 3);
+  assert.equal(cap_estimate.median_gap_ms, 40 * one_minute_ms);
+  assert.equal(format_duration_compact(cap_estimate.median_gap_ms), '40m');
+  assert.equal(cap_estimate.typical_estimate_ts, now_ms + 10 * one_minute_ms);
+
+  // Earlier daily scheduled drop wins over 4h cap and clamps typical estimate
+  const early_scheduled = now_ms + 5 * one_minute_ms;
+  const scheduled_estimate = estimate_next_new_server_window(
+    recent_spawns,
+    early_scheduled,
+    now_ms
+  );
+  assert.equal(scheduled_estimate.latest_source, 'scheduled');
+  assert.equal(scheduled_estimate.latest_guaranteed_ts, early_scheduled);
+  assert.equal(scheduled_estimate.typical_estimate_ts, early_scheduled);
+
+  // Empty spawns still fall back cleanly to scheduled drop
+  const fallback_estimate = estimate_next_new_server_window([], early_scheduled, now_ms);
+  assert.equal(fallback_estimate.newest_server_start_ts, null);
+  assert.equal(fallback_estimate.latest_source, 'scheduled');
+  assert.equal(fallback_estimate.median_gap_ms, null);
+  assert.equal(fallback_estimate.sample_gap_count, 0);
 });

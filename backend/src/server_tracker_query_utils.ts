@@ -150,3 +150,108 @@ export function format_server_remaining_time(
     now_timestamp_ms
   );
 }
+
+export const SERVER_MAX_SPAWN_INTERVAL_HOURS = 4;
+export const SERVER_MAX_SPAWN_INTERVAL_MS = SERVER_MAX_SPAWN_INTERVAL_HOURS * 60 * 60 * 1000;
+
+export interface NextNewServerEstimate {
+  newest_server_start_ts: number | null;
+  four_hour_cap_ts: number | null;
+  next_scheduled_ts: number | null;
+  latest_guaranteed_ts: number | null;
+  latest_source: 'scheduled' | 'four_hour_cap' | null;
+  median_gap_ms: number | null;
+  typical_estimate_ts: number | null;
+  sample_gap_count: number;
+}
+
+export function format_duration_compact(duration_ms: number): string {
+  const safe_ms = Math.max(0, duration_ms);
+  const total_minutes = Math.round(safe_ms / 60_000);
+  if (total_minutes < 1) return '<1m';
+  const hours = Math.floor(total_minutes / 60);
+  const minutes = total_minutes % 60;
+  if (hours > 0) {
+    return `${hours}h ${minutes}m`;
+  }
+  return `${minutes}m`;
+}
+
+export function estimate_next_new_server_window(
+  recent_start_timestamps_ms: number[],
+  next_scheduled_ts: number | null,
+  now_timestamp_ms: number
+): NextNewServerEstimate {
+  const valid_unique_timestamps = Array.from(
+    new Set(
+      recent_start_timestamps_ms.filter(
+        (timestamp_value) => Number.isFinite(timestamp_value) && timestamp_value > 0
+      )
+    )
+  ).sort((first_ts, second_ts) => second_ts - first_ts);
+
+  const newest_server_start_ts = valid_unique_timestamps[0] ?? null;
+  const four_hour_cap_ts =
+    newest_server_start_ts !== null ? newest_server_start_ts + SERVER_MAX_SPAWN_INTERVAL_MS : null;
+
+  const valid_scheduled_ts =
+    next_scheduled_ts !== null &&
+    Number.isFinite(next_scheduled_ts) &&
+    next_scheduled_ts > now_timestamp_ms
+      ? next_scheduled_ts
+      : null;
+
+  const positive_gaps_ms: number[] = [];
+  for (let index = 0; index < valid_unique_timestamps.length - 1; index += 1) {
+    const gap_ms = valid_unique_timestamps[index] - valid_unique_timestamps[index + 1];
+    if (gap_ms > 0 && gap_ms <= SERVER_MAX_SPAWN_INTERVAL_MS + 60_000) {
+      positive_gaps_ms.push(gap_ms);
+    }
+  }
+  positive_gaps_ms.sort((first_gap, second_gap) => first_gap - second_gap);
+
+  let median_gap_ms: number | null = null;
+  if (positive_gaps_ms.length > 0) {
+    const middle_index = Math.floor(positive_gaps_ms.length / 2);
+    median_gap_ms =
+      positive_gaps_ms.length % 2 === 1
+        ? positive_gaps_ms[middle_index]
+        : Math.round((positive_gaps_ms[middle_index - 1] + positive_gaps_ms[middle_index]) / 2);
+  }
+
+  let latest_guaranteed_ts: number | null = null;
+  let latest_source: 'scheduled' | 'four_hour_cap' | null = null;
+  if (four_hour_cap_ts !== null && valid_scheduled_ts !== null) {
+    if (valid_scheduled_ts <= four_hour_cap_ts) {
+      latest_guaranteed_ts = valid_scheduled_ts;
+      latest_source = 'scheduled';
+    } else {
+      latest_guaranteed_ts = four_hour_cap_ts;
+      latest_source = 'four_hour_cap';
+    }
+  } else if (four_hour_cap_ts !== null) {
+    latest_guaranteed_ts = four_hour_cap_ts;
+    latest_source = 'four_hour_cap';
+  } else if (valid_scheduled_ts !== null) {
+    latest_guaranteed_ts = valid_scheduled_ts;
+    latest_source = 'scheduled';
+  }
+
+  let typical_estimate_ts: number | null = null;
+  if (newest_server_start_ts !== null && median_gap_ms !== null) {
+    const raw_estimate = newest_server_start_ts + median_gap_ms;
+    typical_estimate_ts =
+      latest_guaranteed_ts !== null ? Math.min(raw_estimate, latest_guaranteed_ts) : raw_estimate;
+  }
+
+  return {
+    newest_server_start_ts,
+    four_hour_cap_ts,
+    next_scheduled_ts: valid_scheduled_ts,
+    latest_guaranteed_ts,
+    latest_source,
+    median_gap_ms,
+    typical_estimate_ts,
+    sample_gap_count: positive_gaps_ms.length,
+  };
+}

@@ -23,7 +23,9 @@ import {
   calculate_server_lifespan_progress,
   calculate_server_remaining_ms,
   calculate_server_wipe_timestamp,
+  estimate_next_new_server_window,
   format_countdown_until_timestamp,
+  format_duration_compact,
   format_elapsed_server_age,
   format_server_remaining_time,
   map_occupancy_code_to_label,
@@ -116,6 +118,7 @@ export function LiveServerTrackerView(): React.ReactElement {
   const [players_data, set_players_data] = useState<MetaforgePlayersResponse | null>(null);
   const [servers_data, set_servers_data] = useState<MetaforgeServersResponse | null>(null);
   const [upcoming_wipe_servers, set_upcoming_wipe_servers] = useState<MetaforgeServerEntry[]>([]);
+  const [newest_spawn_timestamps, set_newest_spawn_timestamps] = useState<number[]>([]);
   const [show_more_upcoming, set_show_more_upcoming] = useState<boolean>(false);
   const [now_ms, set_now_ms] = useState<number>(() => Date.now());
   const [loading_list, set_loading_list] = useState<boolean>(true);
@@ -189,21 +192,36 @@ export function LiveServerTrackerView(): React.ReactElement {
 
   useEffect(() => {
     let is_cancelled = false;
-    void fetch_live_servers({
-      region,
-      type: pool_type,
-      sort: 'age',
-      desc: '1',
-      page: 1,
-      q: '',
-    }).then((result) => {
-      if (is_cancelled || result.error || !result.data) return;
-      const sorted_by_wipe = [...result.data.servers].sort(
-        (first_server, second_server) =>
-          calculate_server_wipe_timestamp(first_server.startTs) -
-          calculate_server_wipe_timestamp(second_server.startTs)
-      );
-      set_upcoming_wipe_servers(sorted_by_wipe.slice(0, 12));
+    void Promise.all([
+      fetch_live_servers({
+        region,
+        type: pool_type,
+        sort: 'age',
+        desc: '1',
+        page: 1,
+        q: '',
+      }),
+      fetch_live_servers({
+        region,
+        type: pool_type,
+        sort: 'age',
+        desc: '0',
+        page: 1,
+        q: '',
+      }),
+    ]).then(([oldest_result, newest_result]) => {
+      if (is_cancelled) return;
+      if (!oldest_result.error && oldest_result.data) {
+        const sorted_by_wipe = [...oldest_result.data.servers].sort(
+          (first_server, second_server) =>
+            calculate_server_wipe_timestamp(first_server.startTs) -
+            calculate_server_wipe_timestamp(second_server.startTs)
+        );
+        set_upcoming_wipe_servers(sorted_by_wipe.slice(0, 12));
+      }
+      if (!newest_result.error && newest_result.data) {
+        set_newest_spawn_timestamps(newest_result.data.servers.map((server_item) => server_item.startTs));
+      }
     });
     return () => {
       is_cancelled = true;
@@ -231,6 +249,11 @@ export function LiveServerTrackerView(): React.ReactElement {
   const visible_upcoming_servers = show_more_upcoming
     ? upcoming_wipe_servers.slice(0, 12)
     : upcoming_wipe_servers.slice(0, 6);
+  const next_new_server_estimate = estimate_next_new_server_window(
+    newest_spawn_timestamps,
+    servers_data?.region.nextScheduledTs ?? null,
+    now_ms
+  );
 
   const toggle_track_server = (server_entry: MetaforgeServerEntry) => {
     const bookmark_key = `${region}:${pool_type}:${server_entry.id}`;
@@ -437,7 +460,8 @@ export function LiveServerTrackerView(): React.ReactElement {
         </div>
       </div>
 
-      {(visible_upcoming_servers.length > 0 || servers_data?.region.nextScheduledTs) && (
+      {(visible_upcoming_servers.length > 0 ||
+        next_new_server_estimate.latest_guaranteed_ts !== null) && (
         <div className="vault-panel rounded-2xl p-4">
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex items-center gap-2">
@@ -450,16 +474,89 @@ export function LiveServerTrackerView(): React.ReactElement {
 
             {servers_data?.region.nextScheduledTs && (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-500/10 px-3 py-1 font-mono-code text-[11px] text-amber-200 tabular-nums">
-                Next launch in{' '}
+                Daily drop in{' '}
                 {format_countdown_until_timestamp(servers_data.region.nextScheduledTs, now_ms)} ·{' '}
                 {format_short_datetime(servers_data.region.nextScheduledTs)}
               </span>
             )}
           </div>
 
+          {next_new_server_estimate.latest_guaranteed_ts !== null && (
+            <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+              <div className="vault-inset rounded-xl border-amber-500/25 p-3">
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="text-[var(--text-secondary)]">Next server (latest)</span>
+                  <span className="rounded border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 font-mono-code text-[9px] font-medium text-amber-200">
+                    {next_new_server_estimate.latest_source === 'scheduled' ? 'Daily drop' : '4h cap'}
+                  </span>
+                </div>
+                <div className="mt-1 font-mono-code text-base font-semibold text-amber-200 tabular-nums">
+                  {format_countdown_until_timestamp(
+                    next_new_server_estimate.latest_guaranteed_ts,
+                    now_ms
+                  )}
+                </div>
+                <div className="mt-0.5 font-mono-code text-[10px] text-[var(--text-muted)] tabular-nums">
+                  By {format_short_datetime(next_new_server_estimate.latest_guaranteed_ts)}
+                </div>
+              </div>
+
+              <div className="vault-inset rounded-xl p-3">
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="text-[var(--text-secondary)]">Typical pace (est.)</span>
+                  <span className="font-mono-code text-[10px] text-[var(--text-muted)] tabular-nums">
+                    {next_new_server_estimate.median_gap_ms !== null
+                      ? `~${format_duration_compact(next_new_server_estimate.median_gap_ms)}`
+                      : '—'}
+                  </span>
+                </div>
+                <div className="mt-1 font-mono-code text-base font-semibold text-emerald-300 tabular-nums">
+                  {next_new_server_estimate.typical_estimate_ts !== null
+                    ? next_new_server_estimate.typical_estimate_ts <= now_ms + 60_000
+                      ? 'Due soon'
+                      : format_countdown_until_timestamp(
+                          next_new_server_estimate.typical_estimate_ts,
+                          now_ms
+                        )
+                    : '—'}
+                </div>
+                <div className="mt-0.5 font-mono-code text-[10px] text-[var(--text-muted)] tabular-nums">
+                  {next_new_server_estimate.sample_gap_count > 0
+                    ? `Median of last ${next_new_server_estimate.sample_gap_count} spawns`
+                    : 'Waiting for spawn history'}
+                </div>
+              </div>
+
+              <div className="vault-inset rounded-xl p-3">
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="text-[var(--text-secondary)]">Daily scheduled drop</span>
+                  <span className="font-mono-code text-[10px] text-[var(--text-muted)] uppercase">
+                    {region}
+                  </span>
+                </div>
+                <div className="mt-1 font-mono-code text-base font-semibold text-white tabular-nums">
+                  {next_new_server_estimate.next_scheduled_ts !== null
+                    ? format_countdown_until_timestamp(
+                        next_new_server_estimate.next_scheduled_ts,
+                        now_ms
+                      )
+                    : '—'}
+                </div>
+                <div className="mt-0.5 font-mono-code text-[10px] text-[var(--text-muted)] tabular-nums">
+                  {next_new_server_estimate.next_scheduled_ts !== null
+                    ? format_short_datetime(next_new_server_estimate.next_scheduled_ts)
+                    : 'Schedule unavailable'}
+                </div>
+              </div>
+            </div>
+          )}
+
           {visible_upcoming_servers.length > 0 && (
             <>
-              <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="mt-3.5 mb-2 text-[11px] font-medium text-[var(--text-muted)]">
+                Wiping soon (7-day cycle)
+              </div>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                 {visible_upcoming_servers.map((server_entry) => {
                   const bookmark_key = `${region}:${pool_type}:${server_entry.id}`;
                   const is_tracked = tracked_key_set.has(bookmark_key);
