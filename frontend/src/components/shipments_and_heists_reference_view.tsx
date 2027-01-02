@@ -659,7 +659,7 @@ export function ShipmentsAndHeistsReferenceView({
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] px-4 py-3">
+      <div className="vault-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
         <div className="flex items-center gap-2 text-white">
           {active_tab === 'shipments' ? (
             <>
@@ -746,7 +746,7 @@ export function ShipmentsAndHeistsReferenceView({
       </div>
 
       {active_tab === 'shipments' ? (
-        <div className="grid grid-cols-1 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] lg:grid-cols-[320px_1fr]">
+        <div className="vault-panel grid grid-cols-1 overflow-hidden rounded-2xl lg:grid-cols-[320px_1fr]">
           <aside className="flex max-h-[680px] flex-col gap-3 overflow-y-auto border-b border-[var(--border-subtle)] bg-[#0f0f12] p-4 text-xs lg:border-r lg:border-b-0">
             <div>
               <h2 className="text-xl font-bold tracking-tight text-white">Shipments</h2>
@@ -820,7 +820,7 @@ export function ShipmentsAndHeistsReferenceView({
                 )}
               </div>
 
-              <div className="overflow-hidden rounded-lg border border-[var(--border-strong)] bg-[var(--surface-panel)]">
+              <div className="vault-inset overflow-hidden rounded-xl border-[var(--border-strong)]">
                 <div className="h-0.5 w-full bg-gradient-to-r from-amber-500 via-orange-400 to-amber-300" />
                 <div className="space-y-3 p-3.5">
                   <div className="flex items-start gap-2.5">
@@ -1316,12 +1316,31 @@ export function ShipmentsAndHeistsReferenceView({
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {filtered_heists.map((heist) => (
-            <article
-              key={heist.id}
-              className="flex flex-col gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-4 text-xs"
-            >
+        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+          {filtered_heists.length === 0 ? (
+            <div className="vault-panel col-span-full flex flex-col items-center gap-3 rounded-2xl p-8 text-center text-xs text-[var(--text-secondary)]">
+              <span>No heists match your filter.</span>
+              <button
+                type="button"
+                onClick={() => {
+                  set_search_text('');
+                  set_heist_type_filter('ALL');
+                }}
+                className="emil-press cursor-pointer rounded-lg border border-[var(--border-strong)] bg-white/[0.06] px-3.5 py-1.5 font-medium text-white hover:bg-white/[0.12]"
+              >
+                Reset filters
+              </button>
+            </div>
+          ) : (
+            filtered_heists.map((heist) => (
+              <article
+                key={heist.id}
+                className="vault-card relative flex flex-col gap-2.5 overflow-hidden rounded-2xl p-4 text-xs"
+              >
+                <div
+                  aria-hidden="true"
+                  className="absolute top-0 right-0 left-0 h-[2px] bg-gradient-to-r from-amber-500/70 via-emerald-400/50 to-transparent"
+                />
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-semibold text-white">{heist.name}</h3>
@@ -1412,7 +1431,8 @@ export function ShipmentsAndHeistsReferenceView({
                 </div>
               )}
             </article>
-          ))}
+            ))
+          )}
         </div>
       )}
 

@@ -110,28 +110,51 @@ export function AppShell(): React.ReactElement {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[var(--surface-canvas)] text-[var(--text-primary)]">
-      <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[#09090b]/85 backdrop-blur-md">
+    <div className="vault-canvas-bg flex min-h-screen flex-col text-[var(--text-primary)]">
+      <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[#07090c]/82 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 py-2.5">
           <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => set_mobile_nav_open((prev) => !prev)}
               aria-label="Toggle navigation"
-              className="emil-press cursor-pointer rounded-md border border-[var(--border-subtle)] p-1.5 text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-white md:hidden"
+              className="emil-press flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-white md:hidden"
             >
               {mobile_nav_open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
             <button
               type="button"
               onClick={() => handle_select_module('home')}
-              className="emil-press cursor-pointer text-base font-semibold tracking-tight text-white hover:text-zinc-200"
+              className="emil-press font-display flex cursor-pointer items-center gap-2 text-base font-bold tracking-tight text-white hover:text-zinc-200"
             >
-              ROB RUN
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 18 18"
+                fill="none"
+                aria-hidden="true"
+                className="shrink-0"
+              >
+                <rect
+                  x="9"
+                  y="1.6"
+                  width="10.4"
+                  height="10.4"
+                  rx="2"
+                  transform="rotate(45 9 1.6)"
+                  stroke="#eab308"
+                  strokeWidth="1.6"
+                />
+                <circle cx="9" cy="9" r="2.1" fill="#eab308" />
+              </svg>
+              <span>ROB RUN</span>
             </button>
           </div>
 
-          <nav aria-label="Primary navigation" className="hidden items-center gap-1 md:flex">
+          <nav
+            aria-label="Primary navigation"
+            className="hidden items-center gap-0.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-1 shadow-[inset_0_1px_2px_rgba(0,0,0,0.5)] md:flex"
+          >
             {NAV_ITEMS.map((nav_item) => {
               const is_active = active_module === nav_item.key;
               return (
@@ -139,13 +162,19 @@ export function AppShell(): React.ReactElement {
                   key={nav_item.key}
                   type="button"
                   onClick={() => handle_select_module(nav_item.key)}
-                  className={`emil-press cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium ${
+                  className={`emil-press relative cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium ${
                     is_active
-                      ? 'bg-white/[0.1] text-white'
-                      : 'text-[var(--text-secondary)] hover:bg-white/[0.05] hover:text-white'
+                      ? 'bg-[#1a222d] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
+                      : 'text-[var(--text-secondary)] hover:bg-white/[0.04] hover:text-white'
                   }`}
                 >
                   {nav_item.label}
+                  {is_active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute right-3 bottom-0.5 left-3 h-[2px] rounded-full bg-[var(--accent-vault)]"
+                    />
+                  )}
                 </button>
               );
             })}
@@ -156,9 +185,9 @@ export function AppShell(): React.ReactElement {
               <button
                 type="button"
                 onClick={() => handle_select_module('servers')}
-                className="emil-press inline-flex cursor-pointer items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-medium text-emerald-300 tabular-nums hover:border-emerald-400/50 hover:bg-emerald-500/15"
+                className="emil-press inline-flex cursor-pointer items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 font-mono-code font-medium text-emerald-300 tabular-nums hover:border-emerald-400/50 hover:bg-emerald-500/15"
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                <span className="vault-live-dot h-1.5 w-1.5 rounded-full bg-emerald-400" />
                 {live_players_online.toLocaleString()} online
               </button>
             )}
@@ -168,7 +197,7 @@ export function AppShell(): React.ReactElement {
         {mobile_nav_open && (
           <nav
             aria-label="Mobile navigation"
-            className="grid grid-cols-2 gap-1 border-t border-[var(--border-subtle)] bg-[#09090b] px-4 py-2.5 md:hidden"
+            className="grid grid-cols-2 gap-1.5 border-t border-[var(--border-subtle)] bg-[#07090c] px-4 py-3 md:hidden"
           >
             {NAV_ITEMS.map((nav_item) => {
               const is_active = active_module === nav_item.key;
@@ -177,13 +206,16 @@ export function AppShell(): React.ReactElement {
                   key={nav_item.key}
                   type="button"
                   onClick={() => handle_select_module(nav_item.key)}
-                  className={`emil-press cursor-pointer rounded-md px-3 py-2 text-left text-xs font-medium ${
+                  className={`emil-press flex min-h-[44px] cursor-pointer items-center justify-between rounded-lg border px-3 py-2 text-left text-sm font-medium ${
                     is_active
-                      ? 'bg-white/[0.1] text-white'
-                      : 'text-[var(--text-secondary)] hover:bg-white/[0.05] hover:text-white'
+                      ? 'border-[var(--accent-vault)]/45 bg-[#1a222d] text-white'
+                      : 'border-[var(--border-subtle)] bg-[var(--surface-inset)] text-[var(--text-secondary)] hover:text-white'
                   }`}
                 >
-                  {nav_item.label}
+                  <span>{nav_item.label}</span>
+                  {is_active && (
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-vault)]" />
+                  )}
                 </button>
               );
             })}

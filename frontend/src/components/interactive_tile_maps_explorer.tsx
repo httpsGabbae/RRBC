@@ -236,7 +236,9 @@ export function InteractiveTileMapsExplorer({
 }: InteractiveTileMapsExplorerProps): React.ReactElement {
   const [selected_map_id, set_selected_map_id] = useState<InteractiveMapId>('looty-bay');
   const [satellite_enabled, set_satellite_enabled] = useState<boolean>(false);
-  const [sidebar_open, set_sidebar_open] = useState<boolean>(true);
+  const [sidebar_open, set_sidebar_open] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
   const [search_text, set_search_text] = useState<string>('');
 
   // Key obtainment finder state (loads 36 enriched keys once)
@@ -911,7 +913,7 @@ export function InteractiveTileMapsExplorer({
   return (
     <div className="flex flex-col gap-3">
       <div
-        className={`grid grid-cols-1 gap-0 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] ${
+        className={`vault-panel grid grid-cols-1 gap-0 overflow-hidden rounded-2xl ${
           sidebar_open ? 'lg:grid-cols-[310px_1fr]' : 'lg:grid-cols-1'
         }`}
       >
@@ -1278,7 +1280,7 @@ export function InteractiveTileMapsExplorer({
               type="button"
               onClick={() => set_sidebar_open(true)}
               aria-label="Show sidebar"
-              className="emil-press absolute top-3 left-3 z-[450] inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[#0f0f12]/90 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md hover:bg-[#17171b]"
+              className="emil-press absolute top-3 left-3 z-[450] inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[#0b0f15]/90 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-xl hover:bg-[#151c26]"
             >
               <PanelLeftOpen className="h-4 w-4" />
               Filters
@@ -1412,7 +1414,7 @@ export function InteractiveTileMapsExplorer({
       </div>
 
       {selected_map_id === 'looty-bay' && selected_heist && (
-        <div className="rounded-xl border border-[var(--border-strong)] bg-[var(--surface-panel)] p-4 text-xs">
+        <div className="vault-panel rounded-2xl p-4 text-xs">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-start gap-3">
               <div

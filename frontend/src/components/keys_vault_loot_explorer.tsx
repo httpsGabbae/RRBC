@@ -65,7 +65,7 @@ const RARITY_META: Record<
     card_header: 'bg-gradient-to-b from-[#e83030]/[0.18] to-[#111113]',
     pill_class: 'bg-[#e83030]/15 text-[#ff7373] border-[#e83030]/40',
     haul_class: 'haul-gradient-exotic',
-    selected_ring: 'ring-1 ring-white/80 border-white/60',
+    selected_ring: 'ring-2 ring-amber-400/80 border-amber-300/70',
   },
   LEGENDARY: {
     dot_class: 'bg-[#ffd500]',
@@ -75,7 +75,7 @@ const RARITY_META: Record<
     card_header: 'bg-gradient-to-b from-[#ffd500]/[0.16] to-[#111113]',
     pill_class: 'bg-[#ffd500]/15 text-[#ffe14d] border-[#ffd500]/40',
     haul_class: 'haul-gradient-legendary',
-    selected_ring: 'ring-1 ring-white/80 border-white/60',
+    selected_ring: 'ring-2 ring-amber-400/80 border-amber-300/70',
   },
   EPIC: {
     dot_class: 'bg-[#e375ff]',
@@ -85,7 +85,7 @@ const RARITY_META: Record<
     card_header: 'bg-gradient-to-b from-[#e375ff]/[0.15] to-[#111113]',
     pill_class: 'bg-[#e375ff]/15 text-[#eb9dff] border-[#e375ff]/40',
     haul_class: 'haul-gradient-epic',
-    selected_ring: 'ring-1 ring-white/80 border-white/60',
+    selected_ring: 'ring-2 ring-amber-400/80 border-amber-300/70',
   },
   UNCOMMON: {
     dot_class: 'bg-[#67f835]',
@@ -95,7 +95,7 @@ const RARITY_META: Record<
     card_header: 'bg-gradient-to-b from-[#67f835]/[0.14] to-[#111113]',
     pill_class: 'bg-[#67f835]/15 text-[#8bff63] border-[#67f835]/35',
     haul_class: 'haul-gradient-uncommon',
-    selected_ring: 'ring-1 ring-white/80 border-white/60',
+    selected_ring: 'ring-2 ring-amber-400/80 border-amber-300/70',
   },
 };
 
@@ -204,7 +204,7 @@ export function KeysVaultLootExplorer({
   })).filter((group) => group.entries.length > 0);
 
   return (
-    <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)]">
+    <section className="vault-panel overflow-hidden rounded-2xl">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-3.5">
         <div className="flex items-center gap-2.5">
           <KeyRound className="h-4 w-4 text-amber-300" />
@@ -392,8 +392,19 @@ export function KeysVaultLootExplorer({
           )}
 
           {vault.keys.length === 0 && (
-            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-8 text-center text-xs text-[var(--text-muted)]">
-              No keys match your filter.
+            <div className="vault-inset flex flex-col items-center gap-3 rounded-xl p-8 text-center text-xs text-[var(--text-secondary)]">
+              <span>No keys match your filter.</span>
+              <button
+                type="button"
+                onClick={() => {
+                  set_search_text('');
+                  set_active_category('all');
+                  set_area_name('ALL');
+                }}
+                className="emil-press cursor-pointer rounded-lg border border-[var(--border-strong)] bg-white/[0.06] px-3.5 py-1.5 font-medium text-white hover:bg-white/[0.12]"
+              >
+                Reset filters
+              </button>
             </div>
           )}
         </div>
@@ -407,7 +418,7 @@ export function KeysVaultLootExplorer({
                   ? 'Mini Drill'
                   : 'Mini Drills';
               return (
-                <div className="overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--surface-inset)]">
+                <div className="vault-panel overflow-hidden rounded-2xl">
                   <div className={`flex items-start gap-3.5 border-b border-[var(--border-subtle)] p-4 ${meta.card_header}`}>
                     <div className="flex h-[74px] w-[74px] shrink-0 items-center justify-center rounded-lg border border-white/10 bg-black/30 p-1.5">
                       <MetaforgeItemImage

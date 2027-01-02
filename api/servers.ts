@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { sanitize_server_tracker_query_params } from '../backend/src/server_tracker_query_utils';
+import { sanitize_server_tracker_query_params } from '../backend/src/server_tracker_query_utils.js';
 
 interface CachedApiEntry {
   expires_at_ms: number;
@@ -11,6 +11,19 @@ const PLAYERS_TTL_MS = 60_000;
 const SERVERS_LIST_TTL_MS = 45_000;
 const SERVER_HISTORY_TTL_MS = 120_000;
 const UPSTREAM_USER_AGENT = 'LootyBayDossier/1.0 (unofficial-noncommercial-preview)';
+const UPSTREAM_TIMEOUT_MS = 12_000;
+
+async function parse_upstream_json(
+  upstream_response: Response,
+  endpoint_label: string
+): Promise<unknown> {
+  const response_text = await upstream_response.text();
+  try {
+    return JSON.parse(response_text) as unknown;
+  } catch {
+    throw new Error(`${endpoint_label} returned non-JSON response.`);
+  }
+}
 
 const response_cache = new Map<string, CachedApiEntry>();
 
@@ -89,6 +102,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       }
       const upstream_response = await fetch('https://metaforge.app/api/rob-run/players', {
         headers: build_upstream_headers(),
+        signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
       });
       if (upstream_response.status === 429) {
         const retry_after = Number(upstream_response.headers.get('retry-after') ?? 60);
@@ -102,7 +116,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         send_json(res, 503, { error: `Players endpoint returned HTTP ${upstream_response.status}` });
         return;
       }
-      const data = await upstream_response.json();
+      const data = await parse_upstream_json(upstream_response, 'Players endpoint');
       store_cached_payload(cache_key, data, PLAYERS_TTL_MS, now_ms);
       send_json(res, 200, data);
       return;
@@ -129,6 +143,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       const upstream_url = `https://metaforge.app/api/rob-run/servers/${sanitized.region}/${server_id}/history?type=${encodeURIComponent(sanitized.type)}`;
       const upstream_response = await fetch(upstream_url, {
         headers: build_upstream_headers(),
+        signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
       });
       if (upstream_response.status === 404) {
         const empty_history = {
@@ -153,7 +168,10 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         send_json(res, 503, { error: `History endpoint returned HTTP ${upstream_response.status}` });
         return;
       }
-      const raw_history = (await upstream_response.json()) as {
+      const raw_history = (await parse_upstream_json(
+        upstream_response,
+        'History endpoint'
+      )) as {
         id: number;
         points?: Array<{ ts: number; population: number }>;
         runs?: Array<{ startTs: number; wipedAt: number; peak: number; fullAt: number | null }>;
@@ -198,7 +216,10 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
 
     const upstream_response = await fetch(
       `https://metaforge.app/api/rob-run/servers?${query_string.toString()}`,
-      { headers: build_upstream_headers() }
+      {
+        headers: build_upstream_headers(),
+        signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+      }
     );
     if (upstream_response.status === 429) {
       const retry_after = Number(upstream_response.headers.get('retry-after') ?? 60);
@@ -212,7 +233,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       send_json(res, 503, { error: `Servers endpoint returned HTTP ${upstream_response.status}` });
       return;
     }
-    const data = await upstream_response.json();
+    const data = await parse_upstream_json(upstream_response, 'Servers endpoint');
     store_cached_payload(cache_key, data, SERVERS_LIST_TTL_MS, now_ms);
     send_json(res, 200, data);
   } catch (error) {

@@ -19,6 +19,21 @@ import type {
 
 let cached_fallback_snapshot: NormalizedDatabaseSnapshot | null = null;
 
+async function parse_json_response_safely(response: Response): Promise<{
+  parsed_payload: unknown;
+  is_valid_json: boolean;
+}> {
+  const raw_body_text = await response.text();
+  if (!raw_body_text) {
+    return { parsed_payload: null, is_valid_json: false };
+  }
+  try {
+    return { parsed_payload: JSON.parse(raw_body_text) as unknown, is_valid_json: true };
+  } catch {
+    return { parsed_payload: null, is_valid_json: false };
+  }
+}
+
 async function load_bundled_fallback_snapshot(): Promise<NormalizedDatabaseSnapshot> {
   if (cached_fallback_snapshot) {
     return cached_fallback_snapshot;
@@ -126,7 +141,10 @@ export async function fetch_live_player_count(): Promise<MetaforgePlayersRespons
   try {
     const response = await fetch('/api/servers?mode=players');
     if (response.ok) {
-      return (await response.json()) as MetaforgePlayersResponse;
+      const { parsed_payload, is_valid_json } = await parse_json_response_safely(response);
+      if (is_valid_json) {
+        return parsed_payload as MetaforgePlayersResponse;
+      }
     }
   } catch {
     // Return null gracefully when offline
@@ -154,14 +172,27 @@ export async function fetch_live_servers(params: {
   }
   try {
     const response = await fetch(`/api/servers?${search.toString()}`);
-    const payload = await response.json();
+    const { parsed_payload, is_valid_json } = await parse_json_response_safely(response);
+    const error_message =
+      parsed_payload &&
+      typeof parsed_payload === 'object' &&
+      'error' in parsed_payload &&
+      typeof parsed_payload.error === 'string'
+        ? parsed_payload.error
+        : null;
     if (!response.ok) {
       return {
         data: null,
-        error: typeof payload?.error === 'string' ? payload.error : `HTTP ${response.status}`,
+        error: error_message ?? `Live server API error (HTTP ${response.status})`,
       };
     }
-    return { data: payload as MetaforgeServersResponse, error: null };
+    if (!is_valid_json) {
+      return {
+        data: null,
+        error: `Live server API returned invalid JSON (HTTP ${response.status})`,
+      };
+    }
+    return { data: parsed_payload as MetaforgeServersResponse, error: null };
   } catch (error) {
     return {
       data: null,
@@ -184,7 +215,10 @@ export async function fetch_server_history(
   try {
     const response = await fetch(`/api/servers?${search.toString()}`);
     if (response.ok) {
-      return (await response.json()) as MetaforgeServerHistoryResponse;
+      const { parsed_payload, is_valid_json } = await parse_json_response_safely(response);
+      if (is_valid_json) {
+        return parsed_payload as MetaforgeServerHistoryResponse;
+      }
     }
   } catch {
     // Return null gracefully when offline

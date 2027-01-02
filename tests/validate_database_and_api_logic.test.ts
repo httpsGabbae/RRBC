@@ -345,3 +345,23 @@ test('Shipments plan calculator matches exact MetaForge totals and cascade unloc
   const remaining_totals = calculate_shipment_plan_totals(after_lock_rc556, nodes);
   assert.equal(remaining_totals.research_cash_usd, 25_000);
 });
+
+test('All Vercel API relative runtime imports use explicit .js extensions for Node ESM', () => {
+  const api_directory = path.join(WORKSPACE_ROOT, 'api');
+  const api_files = fs.readdirSync(api_directory).filter((file_name) => file_name.endsWith('.ts'));
+  assert.ok(api_files.length >= 5);
+
+  const relative_import_pattern = /^import\s+(?!type\s)[\s\S]*?from\s+['"](\.[^'"]+)['"]/gm;
+  for (const api_file of api_files) {
+    const file_content = fs.readFileSync(path.join(api_directory, api_file), 'utf8');
+    let match_result = relative_import_pattern.exec(file_content);
+    while (match_result !== null) {
+      assert.ok(
+        match_result[1].endsWith('.js'),
+        `${api_file} has relative runtime import "${match_result[1]}" without .js extension`
+      );
+      match_result = relative_import_pattern.exec(file_content);
+    }
+    relative_import_pattern.lastIndex = 0;
+  }
+});

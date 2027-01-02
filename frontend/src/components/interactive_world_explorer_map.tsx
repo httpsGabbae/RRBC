@@ -31,7 +31,7 @@ export function InteractiveWorldExplorerMap({
       />
 
       {realm_reference && (
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)]">
+        <div className="vault-panel overflow-hidden rounded-2xl">
           <button
             type="button"
             onClick={() => set_show_realm_panel((prev) => !prev)}

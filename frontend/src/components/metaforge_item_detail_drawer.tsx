@@ -126,7 +126,7 @@ export function MetaforgeItemDetailDrawer({
         data-open={is_mounted_open}
         onClick={on_close}
         aria-hidden="true"
-        className="emil-drawer-backdrop fixed inset-0 bg-black/60 backdrop-blur-[2px]"
+        className="emil-drawer-backdrop fixed inset-0 bg-black/70 backdrop-blur-sm"
       />
 
       <aside
@@ -134,7 +134,7 @@ export function MetaforgeItemDetailDrawer({
         role="dialog"
         aria-modal="true"
         aria-label="Item details"
-        className="emil-drawer-panel relative z-50 flex h-full w-full max-w-xl flex-col border-l border-[var(--border-strong)] bg-[var(--surface-panel)] text-[var(--text-primary)] shadow-2xl"
+        className="emil-drawer-panel vault-panel relative z-50 flex h-full w-full max-w-xl flex-col border-l border-[var(--border-strong)] text-[var(--text-primary)] shadow-2xl"
       >
         <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] p-4">
           <div className="flex min-w-0 items-center gap-3">
@@ -199,7 +199,7 @@ export function MetaforgeItemDetailDrawer({
         <div className="flex-1 space-y-4 overflow-y-auto p-4 text-xs">
           {detail && (
             <>
-              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-3">
+              <div className="vault-inset rounded-xl p-3">
                 <p className="prose-measure text-sm leading-relaxed text-zinc-200">
                   {detail.item.description && detail.item.description.length > 0
                     ? detail.item.description.map((segment, segment_index) => (

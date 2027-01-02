@@ -140,7 +140,7 @@ export function MetaforgeItemDatabaseView({
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-4">
+      <div className="vault-panel rounded-2xl p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h2 className="text-lg font-semibold text-white">Items</h2>
           <span className="font-mono-code text-xs text-[var(--text-secondary)] tabular-nums">
@@ -271,8 +271,49 @@ export function MetaforgeItemDatabaseView({
         </div>
       </div>
 
+      {catalog_data && (
+        <div className="flex gap-1.5 overflow-x-auto pb-1 lg:hidden">
+          <button
+            type="button"
+            onClick={() => handle_select_category('ALL')}
+            className={`emil-press inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${
+              selected_category === 'ALL'
+                ? 'border-[var(--accent-vault)]/50 bg-[#1a222d] text-white'
+                : 'border-[var(--border-subtle)] bg-[var(--surface-inset)] text-[var(--text-secondary)]'
+            }`}
+          >
+            All ({catalog_data.total_catalog_count})
+          </button>
+          {Object.entries(catalog_data.categories).map(([category_slug, category_label]) => {
+            const is_selected = selected_category === category_slug;
+            const category_icon_slug = DATABASE_CATEGORY_ICON_SLUGS[category_slug];
+            return (
+              <button
+                key={category_slug}
+                type="button"
+                onClick={() => handle_select_category(category_slug)}
+                className={`emil-press inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${
+                  is_selected
+                    ? 'border-[var(--accent-vault)]/50 bg-[#1a222d] text-white'
+                    : 'border-[var(--border-subtle)] bg-[var(--surface-inset)] text-[var(--text-secondary)]'
+                }`}
+              >
+                {category_icon_slug && (
+                  <MetaforgeItemImage
+                    icon_slug={category_icon_slug}
+                    alt_text={category_label}
+                    className="h-4 w-4 shrink-0"
+                  />
+                )}
+                <span>{category_label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[220px_1fr]">
-        <aside className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-2.5">
+        <aside className="vault-panel hidden rounded-2xl p-2.5 lg:block">
           <div className="mb-1.5 px-2 text-[11px] font-medium text-[var(--text-muted)]">
             Categories
           </div>
@@ -373,16 +414,32 @@ export function MetaforgeItemDatabaseView({
         </aside>
 
         <div className="flex flex-col gap-3">
-          {view_mode === 'grid' ? (
+          {!catalog_data ? (
             <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
-              {catalog_data?.items.map((item) => {
+              {[0, 1, 2, 3].map((skeleton_index) => (
+                <div
+                  key={skeleton_index}
+                  className="vault-panel flex h-[98px] animate-pulse items-center gap-3 rounded-2xl p-3"
+                >
+                  <div className="h-[74px] w-[74px] shrink-0 rounded-lg bg-white/[0.05]" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-4 w-2/3 rounded bg-white/[0.07]" />
+                    <div className="h-3 w-1/2 rounded bg-white/[0.04]" />
+                    <div className="h-3 w-full rounded bg-white/[0.04]" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : view_mode === 'grid' ? (
+            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+              {catalog_data.items.map((item) => {
                 const rarity_style = METAFORGE_RARITY_STYLE[item.rarity_label];
                 return (
                   <button
                     key={item.slug}
                     type="button"
                     onClick={() => set_active_item_slug(item.slug)}
-                    className="emil-card-hover flex cursor-pointer items-stretch gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-3 text-left"
+                    className="vault-card flex cursor-pointer items-stretch gap-3 rounded-2xl p-3 text-left"
                   >
                     <div
                       style={{
@@ -453,7 +510,7 @@ export function MetaforgeItemDatabaseView({
               })}
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)]">
+            <div className="vault-panel overflow-x-auto rounded-2xl">
               <table className="w-full min-w-[740px] border-collapse text-left text-xs">
                 <thead>
                   <tr className="border-b border-[var(--border-subtle)] bg-[var(--surface-inset)] font-medium text-[var(--text-muted)]">
@@ -539,13 +596,20 @@ export function MetaforgeItemDatabaseView({
           )}
 
           {catalog_data && catalog_data.items.length === 0 && (
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-8 text-center text-xs text-[var(--text-muted)]">
-              No items match your active filters.
+            <div className="vault-panel flex flex-col items-center gap-3 rounded-2xl p-8 text-center text-xs text-[var(--text-secondary)]">
+              <span>No items match your active filters.</span>
+              <button
+                type="button"
+                onClick={handle_reset_filters}
+                className="emil-press cursor-pointer rounded-lg border border-[var(--border-strong)] bg-white/[0.06] px-3.5 py-1.5 font-medium text-white hover:bg-white/[0.12]"
+              >
+                Reset filters
+              </button>
             </div>
           )}
 
           {catalog_data && catalog_data.total_pages > 1 && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] px-4 py-2.5 text-xs">
+            <div className="vault-panel flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-2.5 text-xs">
               <span className="text-[var(--text-muted)] tabular-nums">
                 {catalog_data.count} of {catalog_data.filtered_count}
               </span>

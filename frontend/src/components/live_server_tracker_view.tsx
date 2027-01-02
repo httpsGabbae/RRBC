@@ -212,6 +212,7 @@ export function LiveServerTrackerView(): React.ReactElement {
 
   const sparkline_points = history_data?.points ?? [];
   let sparkline_polyline = '';
+  let sparkline_area = '';
   if (sparkline_points.length > 1) {
     const max_pop = Math.max(2, ...sparkline_points.map((pt) => pt.population));
     sparkline_polyline = sparkline_points
@@ -221,11 +222,12 @@ export function LiveServerTrackerView(): React.ReactElement {
         return `${plot_x.toFixed(1)},${plot_y.toFixed(1)}`;
       })
       .join(' ');
+    sparkline_area = `0,60 ${sparkline_polyline} 280,60`;
   }
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-4">
+      <div className="vault-panel rounded-2xl p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-2">
             <Server className="h-4 w-4 text-emerald-400" />
@@ -234,7 +236,7 @@ export function LiveServerTrackerView(): React.ReactElement {
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono-code font-medium text-emerald-300 tabular-nums">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+              <span className="vault-live-dot h-1.5 w-1.5 rounded-full bg-emerald-400" />
               {players_data?.players !== null && players_data?.players !== undefined
                 ? `${players_data.players.toLocaleString()} online`
                 : '— online'}
@@ -377,7 +379,7 @@ export function LiveServerTrackerView(): React.ReactElement {
       </div>
 
       {watchlist.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] px-4 py-2.5 text-xs">
+        <div className="vault-panel flex flex-wrap items-center gap-2 rounded-2xl px-4 py-2.5 text-xs">
           <span className="inline-flex items-center gap-1.5 font-medium text-amber-300">
             <Star className="h-3.5 w-3.5 fill-amber-300 text-amber-300" />
             Watchlist
@@ -411,13 +413,21 @@ export function LiveServerTrackerView(): React.ReactElement {
       )}
 
       {error_message && (
-        <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 p-4 text-xs text-rose-200">
-          Unable to load servers: {error_message}.
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-500/35 bg-rose-500/10 p-4 text-xs text-rose-200">
+          <span>Unable to load servers: {error_message}.</span>
+          <button
+            type="button"
+            onClick={() => set_refresh_nonce((prev) => prev + 1)}
+            className="emil-press inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-rose-400/40 bg-rose-500/15 px-3 py-1.5 font-medium text-white hover:bg-rose-500/25"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Retry
+          </button>
         </div>
       )}
 
       {selected_server && (
-        <div className="rounded-xl border border-[var(--border-strong)] bg-[var(--surface-panel)] p-4 text-xs">
+        <div className="vault-panel rounded-2xl border-[var(--border-strong)] p-4 text-xs">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <div className="flex items-center gap-2">
@@ -455,10 +465,19 @@ export function LiveServerTrackerView(): React.ReactElement {
             ) : history_data?.available && sparkline_points.length > 1 ? (
               <div className="space-y-3">
                 <svg viewBox="0 0 280 64" className="h-20 w-full max-w-md">
+                  <defs>
+                    <linearGradient id="server-pop-fill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#34d399" stopOpacity="0.28" />
+                      <stop offset="100%" stopColor="#34d399" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <polygon fill="url(#server-pop-fill)" points={sparkline_area} />
                   <polyline
                     fill="none"
-                    stroke="#fafafa"
+                    stroke="#34d399"
                     strokeWidth={1.75}
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
                     points={sparkline_polyline}
                   />
                 </svg>
@@ -501,7 +520,65 @@ export function LiveServerTrackerView(): React.ReactElement {
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)]">
+      <div className="space-y-2.5 md:hidden">
+        {visible_servers.map((server_entry) => {
+          const bookmark_key = `${region}:${pool_type}:${server_entry.id}`;
+          const is_tracked = tracked_key_set.has(bookmark_key);
+          const is_selected = selected_server?.id === server_entry.id;
+          return (
+            <div
+              key={server_entry.id}
+              onClick={() => set_selected_server(server_entry)}
+              className={`vault-card flex cursor-pointer items-center justify-between gap-3 rounded-2xl p-3.5 text-xs ${
+                is_selected ? 'border-[var(--accent-vault)]/60' : ''
+              }`}
+            >
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono-code text-[11px] text-[var(--text-muted)] tabular-nums">
+                    #{server_entry.id}
+                  </span>
+                  <span className="truncate font-semibold text-white">{server_entry.name}</span>
+                  <span
+                    className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${get_occupancy_badge_style(server_entry.occupancy)}`}
+                  >
+                    {map_occupancy_code_to_label(server_entry.occupancy)}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-3 font-mono-code text-[11px] text-[var(--text-secondary)] tabular-nums">
+                  <span>{format_elapsed_server_age(server_entry.startTs, now_ms)}</span>
+                  <span>Wipes {server_entry.wipes}</span>
+                  <span className="text-emerald-400">Peak {server_entry.peak}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label={is_tracked ? `Untrack ${server_entry.name}` : `Track ${server_entry.name}`}
+                onClick={(click_event) => {
+                  click_event.stopPropagation();
+                  toggle_track_server(server_entry);
+                }}
+                className="emil-press flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)]"
+              >
+                <Star
+                  className={`h-4 w-4 ${
+                    is_tracked ? 'fill-amber-300 text-amber-300' : 'text-[var(--text-muted)]'
+                  }`}
+                />
+              </button>
+            </div>
+          );
+        })}
+        {!loading_list && visible_servers.length === 0 && (
+          <div className="vault-panel rounded-2xl p-6 text-center text-xs text-[var(--text-muted)]">
+            {only_tracked
+              ? 'None of your tracked servers match this filter.'
+              : 'No servers matched your search.'}
+          </div>
+        )}
+      </div>
+
+      <div className="vault-panel hidden overflow-x-auto rounded-2xl md:block">
         <table className="w-full min-w-[740px] border-collapse text-left text-xs">
           <thead>
             <tr className="border-b border-[var(--border-subtle)] bg-[var(--surface-inset)] font-medium text-[var(--text-muted)]">
@@ -606,7 +683,7 @@ export function LiveServerTrackerView(): React.ReactElement {
       </div>
 
       {servers_data && servers_data.pages > 1 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] px-4 py-2.5 text-xs">
+        <div className="vault-panel flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-2.5 text-xs">
           <span className="text-[var(--text-muted)] tabular-nums">
             {servers_data.servers.length} of {servers_data.total} · page {servers_data.page}/
             {servers_data.pages}
@@ -635,7 +712,7 @@ export function LiveServerTrackerView(): React.ReactElement {
       )}
 
       {servers_data && servers_data.region.closed.length > 0 && (
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)]">
+        <div className="vault-panel overflow-hidden rounded-2xl">
           <button
             type="button"
             onClick={() => set_show_closed_servers((prev) => !prev)}
