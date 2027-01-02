@@ -20,8 +20,12 @@ import type {
   MetaforgeServersResponse,
 } from '../../../backend/src/knowledge_database_types.ts';
 import {
+  calculate_server_lifespan_progress,
+  calculate_server_remaining_ms,
+  calculate_server_wipe_timestamp,
   format_countdown_until_timestamp,
   format_elapsed_server_age,
+  format_server_remaining_time,
   map_occupancy_code_to_label,
 } from '../../../backend/src/server_tracker_query_utils.ts';
 import type {
@@ -79,6 +83,26 @@ function format_short_datetime(timestamp_ms: number | null): string {
   });
 }
 
+function get_remaining_time_color_class(remaining_ms: number): string {
+  const two_hours_ms = 2 * 60 * 60 * 1000;
+  const twelve_hours_ms = 12 * 60 * 60 * 1000;
+  if (remaining_ms <= two_hours_ms) return 'text-rose-300';
+  if (remaining_ms <= twelve_hours_ms) return 'text-amber-300';
+  return 'text-[var(--text-secondary)]';
+}
+
+function get_remaining_badge_style(remaining_ms: number): string {
+  const two_hours_ms = 2 * 60 * 60 * 1000;
+  const twelve_hours_ms = 12 * 60 * 60 * 1000;
+  if (remaining_ms <= two_hours_ms) {
+    return 'border-rose-500/35 bg-rose-500/10 text-rose-300';
+  }
+  if (remaining_ms <= twelve_hours_ms) {
+    return 'border-amber-500/35 bg-amber-500/10 text-amber-300';
+  }
+  return 'border-[var(--border-subtle)] bg-white/[0.04] text-[var(--text-secondary)]';
+}
+
 export function LiveServerTrackerView(): React.ReactElement {
   const [region, set_region] = useState<ServerRegionCode>('eu');
   const [pool_type, set_pool_type] = useState<ServerPoolType>('first-timers');
@@ -91,6 +115,9 @@ export function LiveServerTrackerView(): React.ReactElement {
 
   const [players_data, set_players_data] = useState<MetaforgePlayersResponse | null>(null);
   const [servers_data, set_servers_data] = useState<MetaforgeServersResponse | null>(null);
+  const [upcoming_wipe_servers, set_upcoming_wipe_servers] = useState<MetaforgeServerEntry[]>([]);
+  const [show_more_upcoming, set_show_more_upcoming] = useState<boolean>(false);
+  const [now_ms, set_now_ms] = useState<number>(() => Date.now());
   const [loading_list, set_loading_list] = useState<boolean>(true);
   const [error_message, set_error_message] = useState<string | null>(null);
 
@@ -154,6 +181,36 @@ export function LiveServerTrackerView(): React.ReactElement {
   }, [region, pool_type, sort_by, sort_desc, page, debounced_query, refresh_nonce]);
 
   useEffect(() => {
+    const clock_interval = window.setInterval(() => {
+      set_now_ms(Date.now());
+    }, 30_000);
+    return () => window.clearInterval(clock_interval);
+  }, []);
+
+  useEffect(() => {
+    let is_cancelled = false;
+    void fetch_live_servers({
+      region,
+      type: pool_type,
+      sort: 'age',
+      desc: '1',
+      page: 1,
+      q: '',
+    }).then((result) => {
+      if (is_cancelled || result.error || !result.data) return;
+      const sorted_by_wipe = [...result.data.servers].sort(
+        (first_server, second_server) =>
+          calculate_server_wipe_timestamp(first_server.startTs) -
+          calculate_server_wipe_timestamp(second_server.startTs)
+      );
+      set_upcoming_wipe_servers(sorted_by_wipe.slice(0, 12));
+    });
+    return () => {
+      is_cancelled = true;
+    };
+  }, [region, pool_type, refresh_nonce]);
+
+  useEffect(() => {
     if (!selected_server) {
       set_history_data(null);
       return;
@@ -170,8 +227,10 @@ export function LiveServerTrackerView(): React.ReactElement {
     };
   }, [selected_server, region, pool_type]);
 
-  const now_ms = Date.now();
   const tracked_key_set = new Set(watchlist.map((bookmark) => bookmark.key));
+  const visible_upcoming_servers = show_more_upcoming
+    ? upcoming_wipe_servers.slice(0, 12)
+    : upcoming_wipe_servers.slice(0, 6);
 
   const toggle_track_server = (server_entry: MetaforgeServerEntry) => {
     const bookmark_key = `${region}:${pool_type}:${server_entry.id}`;
@@ -244,7 +303,7 @@ export function LiveServerTrackerView(): React.ReactElement {
             {servers_data?.region.nextScheduledTs && (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 font-mono-code text-amber-300 tabular-nums">
                 <Clock className="h-3 w-3" />
-                Wipe in{' '}
+                Next launch in{' '}
                 {format_countdown_until_timestamp(servers_data.region.nextScheduledTs, now_ms)}
               </span>
             )}
@@ -378,6 +437,130 @@ export function LiveServerTrackerView(): React.ReactElement {
         </div>
       </div>
 
+      {(visible_upcoming_servers.length > 0 || servers_data?.region.nextScheduledTs) && (
+        <div className="vault-panel rounded-2xl p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2">
+              <Clock className="h-4 w-4 text-amber-300" />
+              <h3 className="text-sm font-semibold text-white">Upcoming servers</h3>
+              <span className="rounded border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2 py-0.5 font-mono-code text-[10px] text-[var(--text-secondary)]">
+                7-day cycle
+              </span>
+            </div>
+
+            {servers_data?.region.nextScheduledTs && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-500/10 px-3 py-1 font-mono-code text-[11px] text-amber-200 tabular-nums">
+                Next launch in{' '}
+                {format_countdown_until_timestamp(servers_data.region.nextScheduledTs, now_ms)} ·{' '}
+                {format_short_datetime(servers_data.region.nextScheduledTs)}
+              </span>
+            )}
+          </div>
+
+          {visible_upcoming_servers.length > 0 && (
+            <>
+              <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {visible_upcoming_servers.map((server_entry) => {
+                  const bookmark_key = `${region}:${pool_type}:${server_entry.id}`;
+                  const is_tracked = tracked_key_set.has(bookmark_key);
+                  const wipe_timestamp = calculate_server_wipe_timestamp(server_entry.startTs);
+                  const remaining_ms = calculate_server_remaining_ms(server_entry.startTs, now_ms);
+                  const lifespan_progress = calculate_server_lifespan_progress(
+                    server_entry.startTs,
+                    now_ms
+                  );
+                  const remaining_label = format_server_remaining_time(
+                    server_entry.startTs,
+                    now_ms
+                  );
+                  return (
+                    <div
+                      key={server_entry.id}
+                      onClick={() => set_selected_server(server_entry)}
+                      className="vault-inset emil-press flex cursor-pointer flex-col gap-2 rounded-xl p-3 text-xs hover:border-[var(--border-strong)]"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-mono-code text-[11px] text-[var(--text-muted)] tabular-nums">
+                              #{server_entry.id}
+                            </span>
+                            <span className="truncate font-semibold text-white">
+                              {server_entry.name}
+                            </span>
+                          </div>
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                            <span
+                              className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${get_occupancy_badge_style(server_entry.occupancy)}`}
+                            >
+                              {map_occupancy_code_to_label(server_entry.occupancy)}
+                            </span>
+                            <span
+                              className={`rounded border px-1.5 py-0.5 font-mono-code text-[10px] font-medium tabular-nums ${get_remaining_badge_style(remaining_ms)}`}
+                            >
+                              {remaining_label === 'Wiping soon'
+                                ? remaining_label
+                                : `Wipes in ${remaining_label}`}
+                            </span>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          aria-label={
+                            is_tracked
+                              ? `Untrack ${server_entry.name}`
+                              : `Track ${server_entry.name}`
+                          }
+                          onClick={(click_event) => {
+                            click_event.stopPropagation();
+                            toggle_track_server(server_entry);
+                          }}
+                          className="emil-press flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-[var(--border-subtle)] bg-white/[0.03] hover:bg-white/[0.08]"
+                        >
+                          <Star
+                            className={`h-3.5 w-3.5 ${
+                              is_tracked
+                                ? 'fill-amber-300 text-amber-300'
+                                : 'text-[var(--text-muted)]'
+                            }`}
+                          />
+                        </button>
+                      </div>
+
+                      <div className="flex items-center justify-between font-mono-code text-[10px] text-[var(--text-muted)] tabular-nums">
+                        <span>{format_short_datetime(wipe_timestamp)}</span>
+                        <span>{lifespan_progress}% of 7d</span>
+                      </div>
+
+                      <div className="h-[3px] w-full overflow-hidden rounded-full bg-white/[0.07]">
+                        <div
+                          className={`h-full rounded-full ${
+                            remaining_ms <= 2 * 60 * 60 * 1000 ? 'bg-rose-400' : 'bg-amber-400'
+                          }`}
+                          style={{ width: `${lifespan_progress}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {upcoming_wipe_servers.length > 6 && (
+                <div className="mt-2.5 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => set_show_more_upcoming((previous) => !previous)}
+                    className="emil-press cursor-pointer rounded-md border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-white"
+                  >
+                    {show_more_upcoming ? 'Show 6' : `Show ${upcoming_wipe_servers.length}`}
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
       {watchlist.length > 0 && (
         <div className="vault-panel flex flex-wrap items-center gap-2 rounded-2xl px-4 py-2.5 text-xs">
           <span className="inline-flex items-center gap-1.5 font-medium text-amber-300">
@@ -444,6 +627,15 @@ export function LiveServerTrackerView(): React.ReactElement {
               <div className="mt-1 flex flex-wrap gap-3 font-mono-code text-[11px] text-[var(--text-muted)] tabular-nums">
                 <span>Started: {format_short_datetime(selected_server.startTs)}</span>
                 <span>Age: {format_elapsed_server_age(selected_server.startTs, now_ms)}</span>
+                <span
+                  className={get_remaining_time_color_class(
+                    calculate_server_remaining_ms(selected_server.startTs, now_ms)
+                  )}
+                >
+                  Ends:{' '}
+                  {format_short_datetime(calculate_server_wipe_timestamp(selected_server.startTs))}{' '}
+                  ({format_server_remaining_time(selected_server.startTs, now_ms)})
+                </span>
                 <span>Wipes: {selected_server.wipes}</span>
                 <span>Peak: {selected_server.peak}</span>
                 <span>Full at: {format_short_datetime(selected_server.fullAt)}</span>
@@ -547,6 +739,13 @@ export function LiveServerTrackerView(): React.ReactElement {
                 </div>
                 <div className="flex flex-wrap gap-3 font-mono-code text-[11px] text-[var(--text-secondary)] tabular-nums">
                   <span>{format_elapsed_server_age(server_entry.startTs, now_ms)}</span>
+                  <span
+                    className={get_remaining_time_color_class(
+                      calculate_server_remaining_ms(server_entry.startTs, now_ms)
+                    )}
+                  >
+                    Ends {format_server_remaining_time(server_entry.startTs, now_ms)}
+                  </span>
                   <span>Wipes {server_entry.wipes}</span>
                   <span className="text-emerald-400">Peak {server_entry.peak}</span>
                 </div>
@@ -587,6 +786,7 @@ export function LiveServerTrackerView(): React.ReactElement {
               <th className="px-3 py-2.5">Server</th>
               <th className="px-3 py-2.5">Occupancy</th>
               <th className="px-3 py-2.5">Age</th>
+              <th className="px-3 py-2.5">Ends in</th>
               <th className="px-3 py-2.5 text-right">Wipes</th>
               <th className="px-3 py-2.5 text-right">Peak</th>
               <th className="px-3 py-2.5 text-right">History</th>
@@ -653,6 +853,13 @@ export function LiveServerTrackerView(): React.ReactElement {
                   <td className="px-3 py-2 font-mono-code text-[var(--text-secondary)] tabular-nums">
                     {format_elapsed_server_age(server_entry.startTs, now_ms)}
                   </td>
+                  <td
+                    className={`px-3 py-2 font-mono-code tabular-nums ${get_remaining_time_color_class(
+                      calculate_server_remaining_ms(server_entry.startTs, now_ms)
+                    )}`}
+                  >
+                    {format_server_remaining_time(server_entry.startTs, now_ms)}
+                  </td>
                   <td className="px-3 py-2 text-right font-mono-code text-[var(--text-secondary)] tabular-nums">
                     {server_entry.wipes}
                   </td>
@@ -671,7 +878,7 @@ export function LiveServerTrackerView(): React.ReactElement {
 
             {!loading_list && visible_servers.length === 0 && (
               <tr>
-                <td colSpan={8} className="px-4 py-8 text-center text-[var(--text-muted)]">
+                <td colSpan={9} className="px-4 py-8 text-center text-[var(--text-muted)]">
                   {only_tracked
                     ? 'None of your tracked servers match this filter.'
                     : 'No servers matched your search.'}

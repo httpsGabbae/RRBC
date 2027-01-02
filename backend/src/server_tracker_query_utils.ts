@@ -113,3 +113,40 @@ export function format_countdown_until_timestamp(
   }
   return `${minutes}m`;
 }
+
+export const SERVER_LIFESPAN_DAYS = 7;
+export const SERVER_LIFESPAN_MS = SERVER_LIFESPAN_DAYS * 24 * 60 * 60 * 1000;
+
+export function calculate_server_wipe_timestamp(start_timestamp_ms: number): number {
+  return start_timestamp_ms + SERVER_LIFESPAN_MS;
+}
+
+export function calculate_server_remaining_ms(
+  start_timestamp_ms: number,
+  now_timestamp_ms: number
+): number {
+  return Math.max(0, calculate_server_wipe_timestamp(start_timestamp_ms) - now_timestamp_ms);
+}
+
+export function calculate_server_lifespan_progress(
+  start_timestamp_ms: number,
+  now_timestamp_ms: number
+): number {
+  const elapsed_ms = Math.max(0, now_timestamp_ms - start_timestamp_ms);
+  const progress_percent = Math.round((elapsed_ms / SERVER_LIFESPAN_MS) * 100);
+  return Math.min(100, Math.max(0, progress_percent));
+}
+
+export function format_server_remaining_time(
+  start_timestamp_ms: number,
+  now_timestamp_ms: number
+): string {
+  const remaining_ms = calculate_server_remaining_ms(start_timestamp_ms, now_timestamp_ms);
+  if (remaining_ms <= 60_000) {
+    return 'Wiping soon';
+  }
+  return format_countdown_until_timestamp(
+    calculate_server_wipe_timestamp(start_timestamp_ms),
+    now_timestamp_ms
+  );
+}

@@ -18,8 +18,13 @@ import {
 } from '../backend/src/knowledge_database_service.ts';
 import { validate_community_submission_payload } from '../backend/src/community_submission_validator.ts';
 import {
+  SERVER_LIFESPAN_MS,
+  calculate_server_lifespan_progress,
+  calculate_server_remaining_ms,
+  calculate_server_wipe_timestamp,
   format_countdown_until_timestamp,
   format_elapsed_server_age,
+  format_server_remaining_time,
   map_occupancy_code_to_label,
   sanitize_server_tracker_query_params,
 } from '../backend/src/server_tracker_query_utils.ts';
@@ -364,4 +369,30 @@ test('All Vercel API relative runtime imports use explicit .js extensions for No
     }
     relative_import_pattern.lastIndex = 0;
   }
+});
+
+test('7-day server lifespan helpers compute wipe timestamps, progress, and countdowns accurately', () => {
+  const start_ms = Date.UTC(2026, 11, 26, 9, 0, 0);
+  const one_hour_ms = 60 * 60 * 1000;
+  const one_day_ms = 24 * one_hour_ms;
+
+  assert.equal(SERVER_LIFESPAN_MS, 7 * one_day_ms);
+  assert.equal(calculate_server_wipe_timestamp(start_ms), start_ms + 7 * one_day_ms);
+
+  assert.equal(calculate_server_remaining_ms(start_ms, start_ms), 7 * one_day_ms);
+  assert.equal(calculate_server_lifespan_progress(start_ms, start_ms), 0);
+  assert.equal(format_server_remaining_time(start_ms, start_ms), '7d 0h');
+
+  const mid_cycle_now = start_ms + 3.5 * one_day_ms;
+  assert.equal(calculate_server_lifespan_progress(start_ms, mid_cycle_now), 50);
+  assert.equal(format_server_remaining_time(start_ms, mid_cycle_now), '3d 12h');
+
+  const near_wipe_now = start_ms + 7 * one_day_ms - 90 * 60 * 1000;
+  assert.equal(calculate_server_lifespan_progress(start_ms, near_wipe_now), 99);
+  assert.equal(format_server_remaining_time(start_ms, near_wipe_now), '1h 30m');
+
+  const expired_now = start_ms + 7 * one_day_ms + 5 * 60 * 1000;
+  assert.equal(calculate_server_remaining_ms(start_ms, expired_now), 0);
+  assert.equal(calculate_server_lifespan_progress(start_ms, expired_now), 100);
+  assert.equal(format_server_remaining_time(start_ms, expired_now), 'Wiping soon');
 });
